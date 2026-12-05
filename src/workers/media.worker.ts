@@ -1,6 +1,3 @@
-import { registerAacEncoder } from '@mediabunny/aac-encoder';
-import { registerFlacEncoder } from '@mediabunny/flac-encoder';
-import { registerMp3Encoder } from '@mediabunny/mp3-encoder';
 import {
   ALL_FORMATS,
   BlobSource,
@@ -30,15 +27,21 @@ import { serve, transfer } from './serve';
 
 // WebCodecs has no MP3 or FLAC encoder in any browser, and AAC only in some: these WASM encoders
 // (LAME, libFLAC, FFmpeg's native AAC) fill the gaps and are used only when the browser lacks one.
-let registered = false;
-function register(): void {
-  if (registered) return;
-  registered = true;
-  registerMp3Encoder();
-  registerFlacEncoder();
-  void canEncodeAudio('aac').then((native) => {
-    if (!native) registerAacEncoder();
-  });
+// Each is loaded as its own file when first needed, which also keeps the LGPL ones (LAME, FFmpeg)
+// separate and replaceable, as their license asks.
+let registering: Promise<void> | null = null;
+function register(): Promise<void> {
+  registering ??= (async () => {
+    const [mp3, flac] = await Promise.all([
+      import('@mediabunny/mp3-encoder'),
+      import('@mediabunny/flac-encoder'),
+    ]);
+    mp3.registerMp3Encoder();
+    flac.registerFlacEncoder();
+    if (!(await canEncodeAudio('aac')))
+      (await import('@mediabunny/aac-encoder')).registerAacEncoder();
+  })();
+  return registering;
 }
 
 export type MediaTarget = 'mp3' | 'wav' | 'flac' | 'ogg' | 'm4a' | 'mp4' | 'webm';
@@ -87,7 +90,7 @@ export interface MediaOptions {
 
 serve({
   async capabilities() {
-    register();
+    await register();
     await new Promise((r) => setTimeout(r, 0));
     const hasWebCodecs = typeof AudioEncoder !== 'undefined' || typeof VideoEncoder !== 'undefined';
     const audio = await getEncodableAudioCodecs(['mp3', 'aac', 'opus', 'flac', 'pcm-s16']);
@@ -140,7 +143,7 @@ serve({
   },
 
   async convert({ file, options }: { file: Blob; options: MediaOptions }, ctx) {
-    register();
+    await register();
     if (file.size > LIMITS.mediaFileBytes)
       throw new FileError('tooLarge', { size: file.size, limit: LIMITS.mediaFileBytes });
     const input = new Input({ source: new BlobSource(file), formats: ALL_FORMATS });

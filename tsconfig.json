@@ -8,6 +8,7 @@
     "jsxImportSource": "preact",
     "types": ["vite/client", "node"],
     "strict": true,
+    "allowImportingTsExtensions": true,
     "noUncheckedIndexedAccess": true,
     "noImplicitOverride": true,
     "noFallthroughCasesInSwitch": true,

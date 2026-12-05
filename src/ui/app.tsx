@@ -443,6 +443,24 @@ function About() {
   );
 }
 
+/**
+ * In an iframe, tells the host page how tall the content is so it can size the frame. The message
+ * carries one number; nothing about the files ever leaves the frame.
+ */
+function useEmbedHeight(embed: boolean, el: { current: HTMLElement | null }) {
+  useEffect(() => {
+    if (!embed || window.parent === window || !el.current) return;
+    const ro = new ResizeObserver(() => {
+      window.parent.postMessage(
+        { type: 'files:height', height: Math.ceil(document.documentElement.scrollHeight) },
+        '*',
+      );
+    });
+    ro.observe(el.current);
+    return () => ro.disconnect();
+  }, [embed]);
+}
+
 export function App() {
   const lang = useLang();
   const route = useRoute();
@@ -469,6 +487,7 @@ export function App() {
   ) : (
     <Home />
   );
+  useEmbedHeight(route.embed, main);
   if (route.embed) {
     return (
       <main id="main" class="main embed" ref={main} tabIndex={-1}>

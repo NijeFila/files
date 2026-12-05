@@ -1,5 +1,7 @@
 /** Object URLs are created on demand and revoked shortly after the click starts the download. */
 export function downloadBlob(blob: Blob, name: string): void {
+  // Note: Firefox's default action for WebP is "Open in Firefox", so a WebP result opens in a tab
+  // instead of downloading. That is a browser setting the page cannot override.
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;

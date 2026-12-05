@@ -1,5 +1,6 @@
 import Papa from 'papaparse';
 import * as XLSX from 'xlsx';
+import { jsonErrorOffset } from './json-locate';
 import { FileError } from '../errors';
 import { LIMITS } from '../limits';
 import {
@@ -122,13 +123,9 @@ function jsonError(e: unknown, text: string): FileError {
   const msg = String((e as Error)?.message ?? e);
   let line: number | undefined;
   let column: number | undefined;
-  const lc = /line (\d+) column (\d+)/i.exec(msg);
-  const pos = /position (\d+)/i.exec(msg);
-  if (lc) {
-    line = Number(lc[1]);
-    column = Number(lc[2]);
-  } else if (pos) {
-    const before = text.slice(0, Number(pos[1]));
+  const at = jsonErrorOffset(text);
+  if (at >= 0) {
+    const before = text.slice(0, at);
     line = before.split('\n').length;
     column = before.length - before.lastIndexOf('\n');
   }
