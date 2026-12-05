@@ -111,7 +111,7 @@ export const en = {
   'pages.moveEarlier': 'Move earlier',
   'pages.moveLater': 'Move later',
   'pages.page': 'Page {n}',
-  'pages.from': '{file}, page {n}',
+  'pages.from': 'Page {n} · {file}',
   'pages.removed': 'Removed',
   'pages.help':
     'Click a page to select it. Shift-click selects a range. Drag pages, or use the arrow buttons, to reorder.',
@@ -640,6 +640,7 @@ export const en = {
     'This is a program file. Files never opens or runs programs; it can only pack them into a ZIP.',
   'home.tiff': 'TIFF images are not supported by this browser-based toolkit yet.',
   'email.target': 'Size limit to aim for',
+  'email.layout': 'Page layout for photos',
   'email.under': 'Under {n} MB',
   'email.noLimit': 'No limit',
   'email.run': 'Create PDF for email',

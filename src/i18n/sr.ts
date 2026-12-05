@@ -114,7 +114,7 @@ export const sr: Record<MessageKey, Message> = {
   'pages.moveEarlier': 'Pomeri napred',
   'pages.moveLater': 'Pomeri nazad',
   'pages.page': 'Strana {n}',
-  'pages.from': '{file}, strana {n}',
+  'pages.from': 'Strana {n} · {file}',
   'pages.removed': 'Uklonjena',
   'pages.help':
     'Kliknite na stranu da je izaberete. Shift i klik bira opseg. Strane premeštate prevlačenjem ili dugmićima sa strelicama.',
@@ -668,6 +668,7 @@ export const sr: Record<MessageKey, Message> = {
     'Ovo je program. Files nikad ne otvara niti pokreće programe; može samo da ih spakuje u ZIP.',
   'home.tiff': 'TIFF slike ovaj alat za pregledač još ne podržava.',
   'email.target': 'Ciljana najveća veličina',
+  'email.layout': 'Raspored fotografija na strani',
   'email.under': 'Do {n} MB',
   'email.noLimit': 'Bez ograničenja',
   'email.run': 'Napravi PDF za imejl',

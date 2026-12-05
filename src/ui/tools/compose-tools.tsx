@@ -583,7 +583,15 @@ export function EmailDocuments({ initial }: Props) {
         }
         side={
           <>
-            {hasImages && <LayoutFields v={layout} set={setLayout} />}
+            <Select<string>
+              label={t('email.target')}
+              value={String(target)}
+              onChange={(v) => setTarget(Number(v))}
+              options={TARGETS.map((n) => ({
+                value: String(n),
+                label: n ? t('email.under', { n }) : t('email.noLimit'),
+              }))}
+            />
             <Choice<CompressMode | 'none'>
               label={t('compress.mode')}
               value={mode}
@@ -602,15 +610,12 @@ export function EmailDocuments({ initial }: Props) {
                 { value: 'strong', label: t('compress.strong'), desc: t('compress.strongDesc') },
               ]}
             />
-            <Select<string>
-              label={t('email.target')}
-              value={String(target)}
-              onChange={(v) => setTarget(Number(v))}
-              options={TARGETS.map((n) => ({
-                value: String(n),
-                label: n ? t('email.under', { n }) : t('email.noLimit'),
-              }))}
-            />
+            {hasImages && (
+              <details class="more">
+                <summary>{t('email.layout')}</summary>
+                <LayoutFields v={layout} set={setLayout} />
+              </details>
+            )}
             <RunButton
               label={t('email.run')}
               disabled={kept.length === 0}

@@ -174,7 +174,7 @@ test('workflow: documents for email', async ({ page }) => {
     fx('images/orientation-6.jpg'),
   ]);
   await expect(page.locator('.tile')).toHaveCount(12);
-  await page.getByRole('button', { name: 'Remove: alpha-10-pages.pdf, page 2' }).click();
+  await page.getByRole('button', { name: 'Remove: Page 2 · alpha-10-pages.pdf' }).click();
   await page.getByLabel('Size limit to aim for').selectOption('10');
   const out = await runAndDownload(
     page,

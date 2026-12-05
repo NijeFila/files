@@ -144,7 +144,11 @@ export default function DataConvert({ initial }: Props) {
                 )}
                 <div class="table-wrap" tabIndex={0} role="region" aria-label={t('data.preview')}>
                   <table class="data">
-                    <caption class="num">{`${t('data.rows', { n: preview.rowCount })} · ${t('data.previewOf', { n: Math.min(PREVIEW_ROWS, preview.rowCount) })}`}</caption>
+                    <caption class="num">
+                      {preview.rowCount > PREVIEW_ROWS
+                        ? `${t('data.rows', { n: preview.rowCount })} · ${t('data.previewOf', { n: PREVIEW_ROWS })}`
+                        : t('data.rows', { n: preview.rowCount })}
+                    </caption>
                     <thead>
                       <tr>
                         {preview.columns.map((c) => (
@@ -234,11 +238,10 @@ export default function DataConvert({ initial }: Props) {
               label={t('data.target')}
               value={target}
               onChange={setTarget}
-              options={(['xlsx', 'csv', 'tsv', 'json'] as const).map((f) => ({
-                value: f,
-                label: f.toUpperCase(),
-                disabled: f === source && f !== 'csv',
-              }))}
+              // Same format in and out only makes sense for CSV (another separator or encoding).
+              options={(['xlsx', 'csv', 'tsv', 'json'] as const)
+                .filter((f) => f !== source || f === 'csv')
+                .map((f) => ({ value: f, label: f.toUpperCase() }))}
             />
             {target === 'csv' && (
               <>
