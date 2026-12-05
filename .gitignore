@@ -11,3 +11,4 @@ bench/.data/
 .DS_Store
 *.log
 public/tools.json
+.scratch/
