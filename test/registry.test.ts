@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { FORMATS } from '../src/core/formats';
 import { readIcoSizes, writeIco } from '../src/core/image/ico';
-import { faviconHtml, manifestJson, MANIFEST_ICONS, pictureHtml, slug } from '../src/core/web/snippets';
+import {
+  faviconHtml,
+  manifestJson,
+  MANIFEST_ICONS,
+  pictureHtml,
+  slug,
+} from '../src/core/web/snippets';
 import { en, type Message } from '../src/i18n/en';
 import { sr } from '../src/i18n/sr';
 import { suggestTools } from '../src/registry/suggest';
@@ -13,7 +19,8 @@ describe('tool registry', () => {
     expect(new Set(TOOLS.map((t) => t.id)).size).toBe(TOOLS.length);
     for (const t of TOOLS) {
       expect(CATEGORIES).toContain(t.category);
-      for (const f of [...t.inputs, ...t.outputs]) expect(FORMATS[f], `${t.id}: ${f}`).toBeDefined();
+      for (const f of [...t.inputs, ...t.outputs])
+        expect(FORMATS[f], `${t.id}: ${f}`).toBeDefined();
       expect(VIEWS[t.id], `${t.id} has a view`).toBeTypeOf('function');
     }
     expect(Object.keys(VIEWS).sort()).toEqual(TOOLS.map((t) => t.id).sort());
@@ -31,13 +38,17 @@ describe('tool registry', () => {
   it('never lists office documents, RAR or 7z as something a tool reads or writes', () => {
     for (const t of TOOLS) {
       const touched = t.id === 'zip-create' ? t.outputs : [...t.inputs, ...t.outputs];
-      for (const f of ['docx', 'pptx', 'odf', 'ole', 'rar', '7z'] as const) expect(touched, t.id).not.toContain(f);
+      for (const f of ['docx', 'pptx', 'odf', 'ole', 'rar', '7z'] as const)
+        expect(touched, t.id).not.toContain(f);
     }
   });
 });
 
 describe('translations', () => {
-  const placeholders = (m: Message) => [...new Set((typeof m === 'string' ? m : Object.values(m).join(' ')).match(/\{\w+\}/g) ?? [])].sort();
+  const placeholders = (m: Message) =>
+    [
+      ...new Set((typeof m === 'string' ? m : Object.values(m).join(' ')).match(/\{\w+\}/g) ?? []),
+    ].sort();
 
   it('Serbian has every English key with the same placeholders', () => {
     const table = sr as Record<string, Message>;
@@ -70,7 +81,8 @@ describe('translations', () => {
 });
 
 describe('suggestions', () => {
-  const ids = (files: Parameters<typeof suggestTools>[0]) => suggestTools(files).tools.map((t) => t.id);
+  const ids = (files: Parameters<typeof suggestTools>[0]) =>
+    suggestTools(files).tools.map((t) => t.id);
 
   it('several PDFs: merge first, ZIP last', () => {
     const list = ids([{ format: 'pdf' }, { format: 'pdf' }]);
@@ -108,7 +120,14 @@ describe('suggestions', () => {
 
 describe('website snippets', () => {
   it('the manifest points only at icons the tool writes', () => {
-    const m = JSON.parse(manifestJson({ name: 'Moja "app"', shortName: 'Moja', theme: '#123456', background: '#ffffff' })) as { name: string; icons: { src: string }[] };
+    const m = JSON.parse(
+      manifestJson({
+        name: 'Moja "app"',
+        shortName: 'Moja',
+        theme: '#123456',
+        background: '#ffffff',
+      }),
+    ) as { name: string; icons: { src: string }[] };
     expect(m.name).toBe('Moja "app"');
     expect(m.icons.map((i) => i.src).sort()).toEqual(MANIFEST_ICONS.map((i) => i.src).sort());
   });
