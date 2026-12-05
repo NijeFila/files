@@ -54,9 +54,15 @@ export async function unlockPdf(input: QpdfInput, password: string): Promise<Uin
   if (!report.ownerPasswordMatched) {
     const c = report.capabilities;
     if (!report.userPasswordMatched) throw new FileError('pdfWrongPassword');
-    if (!(c.modify && c.modifyassembly && c.extract && c.printhigh)) throw new FileError('pdfOwnerPasswordNeeded');
+    if (!(c.modify && c.modifyassembly && c.extract && c.printhigh))
+      throw new FileError('pdfOwnerPasswordNeeded');
   }
-  return (await qpdfToPdf([`--password=${password}`, '--decrypt', `/in/${input.name}`, '/out/out.pdf'], [input])).pdf;
+  return (
+    await qpdfToPdf(
+      [`--password=${password}`, '--decrypt', `/in/${input.name}`, '/out/out.pdf'],
+      [input],
+    )
+  ).pdf;
 }
 
 /** Fails with pdfEncrypted for any encrypted input, including "open freely, but restricted". */

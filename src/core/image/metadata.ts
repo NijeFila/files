@@ -33,11 +33,14 @@ const DATES = /date|time/i;
 const SOFTWARE = /software|creatortool|processing|host/i;
 const SERIAL = /serial/i;
 const CAMERA = /^(make|model|lens)/i;
-const SKIP = /^(thumbnail|makernote|_raw|base64)|^(Bits Per Sample|Image Height|Image Width|Color Components|Subsampling)$/i;
+// Structural fields: offsets to other blocks (an emptied GPS block keeps its pointer) and pixel layout.
+const SKIP =
+  /^(thumbnail|makernote|_raw|base64)|IFD Pointer$|^(Bits Per Sample|Image Height|Image Width|Color Components|Subsampling)$/i;
 
 function describe(v: unknown): string {
   if (v === null || v === undefined) return '';
-  if (typeof v === 'object' && 'description' in (v as object)) return String((v as { description: unknown }).description ?? '');
+  if (typeof v === 'object' && 'description' in (v as object))
+    return String((v as { description: unknown }).description ?? '');
   if (Array.isArray(v)) return v.map(describe).join(', ');
   return String(v);
 }
@@ -51,7 +54,16 @@ export function summarizeMetadata(buffer: ArrayBuffer): MetaSummary {
     tags = {};
   }
   const sections: MetaSection[] = [];
-  const flags: MetaSummary['flags'] = { location: false, camera: false, serial: false, people: false, dates: false, software: false, thumbnail: false, colorProfile: false };
+  const flags: MetaSummary['flags'] = {
+    location: false,
+    camera: false,
+    serial: false,
+    people: false,
+    dates: false,
+    software: false,
+    thumbnail: false,
+    colorProfile: false,
+  };
   const add = (source: MetaSource, group: Record<string, unknown> | undefined) => {
     if (!group) return;
     const fields: MetaField[] = [];
@@ -60,12 +72,16 @@ export function summarizeMetadata(buffer: ArrayBuffer): MetaSummary {
       const value = describe(raw).replace(/\s+/g, ' ').trim().slice(0, 300);
       if (!value) continue;
       fields.push({ key, value });
+      // A color profile's own date, copyright and device fields describe the profile (often a
+      // stock one from the phone maker), not the photo or the person who took it.
+      if (source === 'icc') continue;
       if (PEOPLE.test(key)) flags.people = true;
       if (DATES.test(key)) flags.dates = true;
       if (SOFTWARE.test(key)) flags.software = true;
       if (SERIAL.test(key)) flags.serial = true;
       if (CAMERA.test(key)) flags.camera = true;
-      if (/gps|latitude|longitude|city|country|location|sublocation|province/i.test(key)) flags.location = true;
+      if (/gps|latitude|longitude|city|country|location|sublocation|province/i.test(key))
+        flags.location = true;
     }
     if (fields.length) sections.push({ source, fields });
   };
@@ -77,7 +93,10 @@ export function summarizeMetadata(buffer: ArrayBuffer): MetaSummary {
   add('text', (tags.pngText ?? tags.png) as Record<string, unknown> | undefined);
   if (tags.comments) add('text', tags.comments);
   const gps = tags.gps as { Latitude?: number; Longitude?: number; Altitude?: number } | undefined;
-  const location = typeof gps?.Latitude === 'number' && typeof gps.Longitude === 'number' ? { lat: gps.Latitude, lon: gps.Longitude, alt: gps.Altitude } : undefined;
+  const location =
+    typeof gps?.Latitude === 'number' && typeof gps.Longitude === 'number'
+      ? { lat: gps.Latitude, lon: gps.Longitude, alt: gps.Altitude }
+      : undefined;
   if (location) flags.location = true;
   flags.thumbnail = Boolean(tags.Thumbnail);
   flags.colorProfile = Boolean(tags.icc);

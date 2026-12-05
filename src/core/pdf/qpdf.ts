@@ -32,7 +32,11 @@ declare const FileReaderSync: unknown;
  * In a worker the inputs are mounted with WORKERFS, which reads the Blobs lazily instead of
  * copying them into the WASM heap. Node has no FileReaderSync, so tests copy into MEMFS.
  */
-export async function qpdf(args: string[], inputs: QpdfInput[] = [], wantOutput = false): Promise<QpdfResult> {
+export async function qpdf(
+  args: string[],
+  inputs: QpdfInput[] = [],
+  wantOutput = false,
+): Promise<QpdfResult> {
   if (!wasmLocation) throw new Error('qpdf wasm location not set');
   const out: string[] = [];
   const err: string[] = [];
@@ -56,7 +60,8 @@ export async function qpdf(args: string[], inputs: QpdfInput[] = [], wantOutput 
     if (typeof FileReaderSync !== 'undefined') {
       fs.mount(mod.WORKERFS, { blobs: inputs.map((i) => ({ name: i.name, data: i.data })) }, '/in');
     } else {
-      for (const i of inputs) fs.writeFile(`/in/${i.name}`, new Uint8Array(await i.data.arrayBuffer()));
+      for (const i of inputs)
+        fs.writeFile(`/in/${i.name}`, new Uint8Array(await i.data.arrayBuffer()));
     }
     let code: number;
     try {
@@ -84,13 +89,20 @@ export async function qpdf(args: string[], inputs: QpdfInput[] = [], wantOutput 
 export function qpdfFailure(r: QpdfResult): FileError {
   const msg = r.stderr || r.stdout;
   if (/invalid password/i.test(msg)) return new FileError('pdfWrongPassword');
-  if (/not a PDF file|can't find PDF header|can't find startxref|unable to find trailer|file is damaged|xref not found|unable to find/i.test(msg))
+  if (
+    /not a PDF file|can't find PDF header|can't find startxref|unable to find trailer|file is damaged|xref not found|unable to find/i.test(
+      msg,
+    )
+  )
     return new FileError('pdfDamaged', {}, msg);
   return new FileError('unexpected', { detail: msg.split('\n')[0]?.slice(0, 300) ?? '' }, msg);
 }
 
 /** Runs qpdf and returns the written /out/out.pdf, treating "succeeded with warnings" as success. */
-export async function qpdfToPdf(args: string[], inputs: QpdfInput[]): Promise<{ pdf: Uint8Array; warnings: string }> {
+export async function qpdfToPdf(
+  args: string[],
+  inputs: QpdfInput[],
+): Promise<{ pdf: Uint8Array; warnings: string }> {
   const r = await qpdf(args, inputs, true);
   const pdf = r.outputs['out.pdf'];
   if ((r.code === 0 || r.code === 3) && pdf) return { pdf, warnings: r.code === 3 ? r.stderr : '' };

@@ -9,12 +9,19 @@ export interface SplitPart {
 }
 
 /** One output file per group of pages, in the order given. */
-export async function splitByGroups(input: QpdfInput, groups: number[][], onProgress?: (done: number, total: number) => void): Promise<SplitPart[]> {
+export async function splitByGroups(
+  input: QpdfInput,
+  groups: number[][],
+  onProgress?: (done: number, total: number) => void,
+): Promise<SplitPart[]> {
   const parts: SplitPart[] = [];
   for (const [i, group] of groups.entries()) {
     onProgress?.(i, groups.length);
     if (group.length === 0) continue;
-    const args = assembleArgs([input.name], group.map((page) => ({ file: 0, page, rotate: 0 })));
+    const args = assembleArgs(
+      [input.name],
+      group.map((page) => ({ file: 0, page, rotate: 0 })),
+    );
     parts.push({ pages: group, pdf: (await qpdfToPdf(args, [input])).pdf });
   }
   onProgress?.(groups.length, groups.length);
@@ -23,8 +30,13 @@ export async function splitByGroups(input: QpdfInput, groups: number[][], onProg
 
 /** Fixed-size chunks in one qpdf run, which is much faster than one run per part. */
 export async function splitEvery(input: QpdfInput, size: number): Promise<SplitPart[]> {
-  if (!Number.isInteger(size) || size < 1) throw new FileError('pageRange', { value: String(size) });
-  const r = await qpdf([`/in/${input.name}`, `--split-pages=${size}`, '/out/part-%d.pdf'], [input], true);
+  if (!Number.isInteger(size) || size < 1)
+    throw new FileError('pageRange', { value: String(size) });
+  const r = await qpdf(
+    [`/in/${input.name}`, `--split-pages=${size}`, '/out/part-%d.pdf'],
+    [input],
+    true,
+  );
   if (r.code !== 0 && r.code !== 3) throw qpdfFailure(r);
   // qpdf names parts by page range ("part-3-4.pdf", sometimes zero-padded); order by first page.
   const parts: SplitPart[] = [];

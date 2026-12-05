@@ -31,7 +31,14 @@ export function targetSize(w: number, h: number, r: ResizeSpec): { width: number
 }
 
 /** Rectangle that covers `tw`x`th` from a `w`x`h` image, centred on a focal point (0-1). */
-export function coverCrop(w: number, h: number, tw: number, th: number, fx = 0.5, fy = 0.5): { x: number; y: number; width: number; height: number } {
+export function coverCrop(
+  w: number,
+  h: number,
+  tw: number,
+  th: number,
+  fx = 0.5,
+  fy = 0.5,
+): { x: number; y: number; width: number; height: number } {
   const scale = Math.max(tw / w, th / h);
   const cw = Math.min(w, tw / scale);
   const ch = Math.min(h, th / scale);

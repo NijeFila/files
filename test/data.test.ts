@@ -4,8 +4,16 @@ import { describe, expect, it } from 'vitest';
 import { readData, writeData, type WriteOptions } from '../src/core/data/convert';
 import { detectEncoding, guardFormula, typedValue } from '../src/core/data/table';
 
-const fx = (p: string) => new Uint8Array(readFileSync(new URL(`../fixtures/data/${p}`, import.meta.url)));
-const out: WriteOptions = { typed: true, formulaGuard: true, delimiter: ';', bom: true, jsonShape: 'objects', sheetName: 'Podaci' };
+const fx = (p: string) =>
+  new Uint8Array(readFileSync(new URL(`../fixtures/data/${p}`, import.meta.url)));
+const out: WriteOptions = {
+  typed: true,
+  formulaGuard: true,
+  delimiter: ';',
+  bom: true,
+  jsonShape: 'objects',
+  sheetName: 'Podaci',
+};
 const text = (b: Uint8Array) => new TextDecoder().decode(b);
 
 describe('values', () => {
@@ -35,17 +43,27 @@ describe('encodings', () => {
     expect(detectEncoding(fx('semicolon-utf8-bom.csv'))).toEqual({ encoding: 'utf-8', bom: 3 });
     expect(detectEncoding(fx('utf16.tsv')).encoding).toBe('utf-16le');
     expect(detectEncoding(new TextEncoder().encode('Ђорђе')).encoding).toBe('utf-8');
-    expect(detectEncoding(new Uint8Array([0xc0, 0xed, 0xe0, 0x20, 0xc6, 0xee, 0xe2, 0xe8, 0xf9])).encoding).toBe('windows-1251');
+    expect(
+      detectEncoding(new Uint8Array([0xc0, 0xed, 0xe0, 0x20, 0xc6, 0xee, 0xe2, 0xe8, 0xf9]))
+        .encoding,
+    ).toBe('windows-1251');
   });
 });
 
 describe('CSV', () => {
   it('reads semicolon CP1250 with quoted newlines and keeps IDs as text', () => {
-    const { table, encoding, delimiter } = readData('csv', fx('semicolon-cp1250.csv'), { headerRow: true });
+    const { table, encoding, delimiter } = readData('csv', fx('semicolon-cp1250.csv'), {
+      headerRow: true,
+    });
     expect(encoding).toBe('windows-1250');
     expect(delimiter).toBe(';');
     expect(table.columns).toEqual(['ID', 'Ime', 'Iznos', 'Napomena']);
-    expect(table.rows[0]).toEqual(['000123', 'Đorđe Petrović', '1250,50', '=HYPERLINK("http://example.com")']);
+    expect(table.rows[0]).toEqual([
+      '000123',
+      'Đorđe Petrović',
+      '1250,50',
+      '=HYPERLINK("http://example.com")',
+    ]);
     expect(table.rows[2]![3]).toBe('red 1\nred 2');
     const json = JSON.parse(text(writeData('json', table, out).bytes));
     expect(json[0].ID).toBe('000123');
@@ -92,7 +110,15 @@ describe('XLSX', () => {
     expect(sheets).toEqual(['Kupci', 'Drugi list']);
     expect(sheet).toBe('Kupci');
     const [r1, r2, r3, r4] = table.rows;
-    expect(r1!.slice(0, 7)).toEqual(['000123', 'Đorđe Petrović', 'Čačak', '100200300', 1250.5, '2024-03-01', true]);
+    expect(r1!.slice(0, 7)).toEqual([
+      '000123',
+      'Đorđe Petrović',
+      'Čačak',
+      '100200300',
+      1250.5,
+      '2024-03-01',
+      true,
+    ]);
     expect(r1![7]).toBe('=1+1 nije formula');
     expect(r2![5]).toBe('2024-12-31');
     expect(r3![3]).toBe('123456789012345678');
@@ -100,7 +126,9 @@ describe('XLSX', () => {
     expect(r4![0]).toBe('000042');
     expect(r4![4]).toBeNull();
     expect(table.notes).toEqual(expect.arrayContaining(['xlsxPadded', 'xlsxFormulaNoValue']));
-    expect(readData('xlsx', fx('customers.xlsx'), { headerRow: true, sheet: 'Drugi list' }).table.rows).toEqual([[1, 2]]);
+    expect(
+      readData('xlsx', fx('customers.xlsx'), { headerRow: true, sheet: 'Drugi list' }).table.rows,
+    ).toEqual([[1, 2]]);
   });
   it('writes typed cells; formula-looking text stays text', () => {
     const { table } = readData('csv', fx('semicolon-utf8-bom.csv'), { headerRow: true });
@@ -114,6 +142,10 @@ describe('XLSX', () => {
   });
   it('refuses empty and unreadable input with a clear error', () => {
     expect(() => readData('csv', new Uint8Array(), { headerRow: true })).toThrow();
-    expect(() => readData('xlsx', new TextEncoder().encode('not a workbook at all, really'), { headerRow: true })).toThrow();
+    expect(() =>
+      readData('xlsx', new TextEncoder().encode('not a workbook at all, really'), {
+        headerRow: true,
+      }),
+    ).toThrow();
   });
 });

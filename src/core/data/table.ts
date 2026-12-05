@@ -7,8 +7,23 @@ export interface Table {
   notes: string[];
 }
 
-export type Encoding = 'utf-8' | 'utf-16le' | 'utf-16be' | 'windows-1250' | 'windows-1251' | 'windows-1252' | 'iso-8859-2';
-export const ENCODINGS: Encoding[] = ['utf-8', 'windows-1250', 'windows-1251', 'iso-8859-2', 'windows-1252', 'utf-16le', 'utf-16be'];
+export type Encoding =
+  | 'utf-8'
+  | 'utf-16le'
+  | 'utf-16be'
+  | 'windows-1250'
+  | 'windows-1251'
+  | 'windows-1252'
+  | 'iso-8859-2';
+export const ENCODINGS: Encoding[] = [
+  'utf-8',
+  'windows-1250',
+  'windows-1251',
+  'iso-8859-2',
+  'windows-1252',
+  'utf-16le',
+  'utf-16be',
+];
 
 const CYRILLIC = /[Ѐ-ӿ]/g;
 const LATIN_EXT = /[čćžšđČĆŽŠĐ]/g;
@@ -16,12 +31,15 @@ const WESTERN = /[àâäçéèêëîïôöùûüÿñßÀÂÄÇÉÈÊËÎÏÔÖÙ
 
 /** Picks an encoding: BOM, then strict UTF-8, then the legacy code page whose letters fit best. */
 export function detectEncoding(bytes: Uint8Array): { encoding: Encoding; bom: number } {
-  if (bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf) return { encoding: 'utf-8', bom: 3 };
+  if (bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf)
+    return { encoding: 'utf-8', bom: 3 };
   if (bytes[0] === 0xff && bytes[1] === 0xfe) return { encoding: 'utf-16le', bom: 2 };
   if (bytes[0] === 0xfe && bytes[1] === 0xff) return { encoding: 'utf-16be', bom: 2 };
   const sample = bytes.subarray(0, 256 * 1024);
   try {
-    new TextDecoder('utf-8', { fatal: true }).decode(sample.length < bytes.length ? sample.subarray(0, lastUtf8Boundary(sample)) : sample);
+    new TextDecoder('utf-8', { fatal: true }).decode(
+      sample.length < bytes.length ? sample.subarray(0, lastUtf8Boundary(sample)) : sample,
+    );
     return { encoding: 'utf-8', bom: 0 };
   } catch {
     // fall through to legacy code pages
@@ -33,9 +51,14 @@ export function detectEncoding(bytes: Uint8Array): { encoding: Encoding; bom: nu
     if (b >= 0xc0) high++;
     else if ((b >= 0x41 && b <= 0x5a) || (b >= 0x61 && b <= 0x7a)) asciiLetters++;
   }
-  if (high > 0 && high / (high + asciiLetters) > 0.4 && (new TextDecoder('windows-1251').decode(sample).match(CYRILLIC) ?? []).length >= high * 0.9)
+  if (
+    high > 0 &&
+    high / (high + asciiLetters) > 0.4 &&
+    (new TextDecoder('windows-1251').decode(sample).match(CYRILLIC) ?? []).length >= high * 0.9
+  )
     return { encoding: 'windows-1251', bom: 0 };
-  const score = (enc: Encoding, re: RegExp) => (new TextDecoder(enc).decode(sample).match(re) ?? []).length;
+  const score = (enc: Encoding, re: RegExp) =>
+    (new TextDecoder(enc).decode(sample).match(re) ?? []).length;
   const candidates: [Encoding, number][] = [
     ['windows-1250', score('windows-1250', LATIN_EXT)],
     ['iso-8859-2', score('iso-8859-2', LATIN_EXT) - 0.5],
@@ -59,7 +82,10 @@ function lastUtf8Boundary(b: Uint8Array): number {
   return i;
 }
 
-export function decodeText(bytes: Uint8Array, encoding?: Encoding): { text: string; encoding: Encoding } {
+export function decodeText(
+  bytes: Uint8Array,
+  encoding?: Encoding,
+): { text: string; encoding: Encoding } {
   const detected = detectEncoding(bytes);
   const enc = encoding ?? detected.encoding;
   const skip = enc === detected.encoding ? detected.bom : 0;

@@ -1,0 +1,37 @@
+/** Object URLs are created on demand and revoked shortly after the click starts the download. */
+export function downloadBlob(blob: Blob, name: string): void {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  a.rel = 'noopener';
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+
+/**
+ * Writes files into a folder the user picks (Chromium's File System Access API). Paths are the
+ * already-sanitised relative paths from the archive code; folders are created as needed.
+ */
+export async function saveToDirectory(files: { path: string; data: Blob }[]): Promise<number> {
+  const picker = (
+    window as unknown as { showDirectoryPicker(o: object): Promise<FileSystemDirectoryHandle> }
+  ).showDirectoryPicker;
+  const root = await picker({ mode: 'readwrite' });
+  let written = 0;
+  for (const f of files) {
+    const parts = f.path.split('/').filter((p) => p && p !== '.' && p !== '..');
+    const name = parts.pop();
+    if (!name) continue;
+    let dir = root;
+    for (const p of parts) dir = await dir.getDirectoryHandle(p, { create: true });
+    const handle = await dir.getFileHandle(name, { create: true });
+    const w = await handle.createWritable();
+    await w.write(f.data);
+    await w.close();
+    written++;
+  }
+  return written;
+}

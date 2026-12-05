@@ -1,15 +1,20 @@
 import { readFileSync } from 'node:fs';
 import ExifReader from 'exifreader';
 import { describe, expect, it } from 'vitest';
+import { summarizeMetadata } from '../src/core/image/metadata';
 import { readOrientation, stripMetadata, type StripOptions } from '../src/core/image/strip';
 import { inspectFile } from '../src/core/inspect/sniff';
 
-const fx = (p: string) => new Uint8Array(readFileSync(new URL(`../fixtures/images/${p}`, import.meta.url)));
+const fx = (p: string) =>
+  new Uint8Array(readFileSync(new URL(`../fixtures/images/${p}`, import.meta.url)));
 const all: StripOptions = { mode: 'all', keepColorProfile: false, keepOrientation: true };
 const location: StripOptions = { mode: 'location', keepColorProfile: true, keepOrientation: true };
 
 function tags(bytes: Uint8Array) {
-  return ExifReader.load(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer, { expanded: true });
+  return ExifReader.load(
+    bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer,
+    { expanded: true },
+  );
 }
 
 describe('JPEG metadata', () => {
@@ -30,13 +35,18 @@ describe('JPEG metadata', () => {
     expect(t.xmp).toBeUndefined();
     expect(t.iptc).toBeUndefined();
     expect(t.icc).toBeUndefined();
-    expect(report.removed).toEqual(expect.arrayContaining(['exif', 'xmp', 'iptc', 'icc', 'comment', 'trailing']));
+    expect(report.removed).toEqual(
+      expect.arrayContaining(['exif', 'xmp', 'iptc', 'icc', 'comment', 'trailing']),
+    );
     // The entropy-coded scan is untouched: the tail of the output equals the source scan.
     const sos = (b: Uint8Array) => b.findIndex((v, i) => v === 0xff && b[i + 1] === 0xda);
-    const end = (b: Uint8Array) => b.findLastIndex((v, i) => v === 0xff && b[i + 1] === 0xd9 && i < b.length - 1);
+    const end = (b: Uint8Array) =>
+      b.findLastIndex((v, i) => v === 0xff && b[i + 1] === 0xd9 && i < b.length - 1);
     const srcScan = src.subarray(sos(src));
     const outScan = bytes.subarray(sos(bytes));
-    expect(Buffer.from(outScan).equals(Buffer.from(srcScan.subarray(0, outScan.length)))).toBe(true);
+    expect(Buffer.from(outScan).equals(Buffer.from(srcScan.subarray(0, outScan.length)))).toBe(
+      true,
+    );
     expect(end(bytes)).toBe(bytes.length - 2);
   });
   it('location mode blanks GPS and drops XMP and IPTC, keeps camera data', () => {
@@ -52,11 +62,19 @@ describe('JPEG metadata', () => {
   it('keeps only the orientation when asked, so photos stay upright', () => {
     for (let o = 2; o <= 8; o++) {
       const { bytes } = stripMetadata('jpeg', fx(`orientation-${o}.jpg`), all);
-      const exif = bytes.subarray(bytes.findIndex((v, i) => v === 0x45 && bytes[i + 1] === 0x78 && bytes[i + 2] === 0x69 && bytes[i + 3] === 0x66) + 6);
+      const exif = bytes.subarray(
+        bytes.findIndex(
+          (v, i) =>
+            v === 0x45 && bytes[i + 1] === 0x78 && bytes[i + 2] === 0x69 && bytes[i + 3] === 0x66,
+        ) + 6,
+      );
       expect(readOrientation(exif)).toBe(o);
       expect(tags(bytes).exif?.Orientation?.value).toBe(o);
     }
-    const noOrient = stripMetadata('jpeg', fx('orientation-6.jpg'), { ...all, keepOrientation: false });
+    const noOrient = stripMetadata('jpeg', fx('orientation-6.jpg'), {
+      ...all,
+      keepOrientation: false,
+    });
     expect(tags(noOrient.bytes).exif).toBeUndefined();
   });
 });
@@ -110,11 +128,50 @@ describe('format sniffing', () => {
     expect(fake.extensionMismatch).toBe(true);
   });
   it('detects animation and reads dimensions from headers', async () => {
-    for (const p of ['animated.gif', 'animated.png', 'animated.webp']) expect((await sniff(p)).facts.animated, p).toBe(true);
+    for (const p of ['animated.gif', 'animated.png', 'animated.webp'])
+      expect((await sniff(p)).facts.animated, p).toBe(true);
     expect((await sniff('still.gif')).facts.animated).toBe(false);
     expect((await sniff('transparent.png')).facts.animated).toBe(false);
     expect((await sniff('photo-metadata.jpg')).facts).toMatchObject({ width: 640, height: 480 });
     expect((await sniff('photo.heic')).facts).toMatchObject({ width: 400, height: 300 });
-    expect((await sniff('huge-dimensions.png')).facts).toMatchObject({ width: 60000, height: 60000 });
+    expect((await sniff('huge-dimensions.png')).facts).toMatchObject({
+      width: 60000,
+      height: 60000,
+    });
   });
+});
+
+describe('the after-check that the UI shows', () => {
+  const summary = (b: Uint8Array) =>
+    summarizeMetadata(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer);
+  for (const [file, format] of [
+    ['photo-metadata.jpg', 'jpeg'],
+    ['photo-metadata.webp', 'webp'],
+  ] as const) {
+    it(`${file}: a kept color profile does not count as dates or authorship`, () => {
+      const { bytes } = stripMetadata(format, fx(file), {
+        mode: 'all',
+        keepColorProfile: true,
+        keepOrientation: true,
+      });
+      const f = summary(bytes).flags;
+      expect(f.colorProfile).toBe(true);
+      expect([f.location, f.camera, f.people, f.dates, f.serial]).toEqual([
+        false,
+        false,
+        false,
+        false,
+        false,
+      ]);
+    });
+    it(`${file}: location-only leaves no location, keeps the camera`, () => {
+      const before = summary(fx(file)).flags;
+      expect(before.location).toBe(true);
+      const { bytes } = stripMetadata(format, fx(file), location);
+      const after = summary(bytes);
+      expect(after.flags.location).toBe(false);
+      expect(after.location).toBeUndefined();
+      expect(after.flags.camera).toBe(true);
+    });
+  }
 });

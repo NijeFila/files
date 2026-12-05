@@ -41,7 +41,11 @@ for (const f of ['LICENSE']) copy(join(core, f), `tesseract/core/${f}`);
 
 // Language models: the integerised "best" LSTM models from tesseract-ocr/tessdata (Apache-2.0).
 for (const lang of ['eng', 'srp', 'srp_latn']) {
-  const src = join(pkgDir(`@tesseract.js-data/${lang}`), '4.0.0_best_int', `${lang}.traineddata.gz`);
+  const src = join(
+    pkgDir(`@tesseract.js-data/${lang}`),
+    '4.0.0_best_int',
+    `${lang}.traineddata.gz`,
+  );
   if (!existsSync(src)) throw new Error(`missing language data: ${src}`);
   copy(src, `tessdata/${lang}.traineddata.gz`);
 }

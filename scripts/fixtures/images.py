@@ -82,7 +82,7 @@ def jpeg_with_everything():
     img = scene(640, 480)
     exif = gps_exif(img)
     exif[0x0112] = 1
-    icc = ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes()
+    icc = stable_icc()
     buf = io.BytesIO()
     img.save(buf, "JPEG", quality=88, exif=exif.tobytes(), icc_profile=icc, xmp=XMP, comment=b"fixture comment")
     data = bytearray(buf.getvalue())
@@ -95,6 +95,19 @@ def jpeg_with_everything():
     # A trailing secondary image, as some phones append (depth or gain maps).
     data += bytes(scene(32, 32, 9).tobytes()[:0]) + b"\xff\xd8\xff\xe0" + b"\x00" * 30 + b"\xff\xd9"
     open(path("images", "photo-metadata.jpg"), "wb").write(data)
+
+
+def big_photo():
+    """A photo-like image large enough for PDF compression and performance tests."""
+    import random
+
+    random.seed(7)
+    img = scene(2400, 1600, 11).resize((2400, 1600))
+    px = img.load()
+    for _ in range(60000):
+        x, y = random.randrange(2400), random.randrange(1600)
+        px[x, y] = (random.randrange(256), random.randrange(256), random.randrange(256))
+    img.save(path("images", "big-photo.jpg"), "JPEG", quality=92)
 
 
 def orientations():
@@ -140,7 +153,7 @@ def animations():
 def webp_and_modern():
     img = scene(400, 300, 3)
     exif = gps_exif(img)
-    icc = ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes()
+    icc = stable_icc()
     img.save(path("images", "photo-metadata.webp"), "WEBP", quality=80, exif=exif.tobytes(), icc_profile=icc, xmp=XMP)
     alpha = Image.open(path("images", "transparent.png")).convert("RGBA")
     alpha.save(path("images", "transparent.webp"), "WEBP", quality=90)
@@ -186,6 +199,30 @@ def ocr():
         img.save(path("ocr", name), "PNG")
 
 
+def stable_icc():
+    """LittleCMS stamps new profiles with the current time; pin it so fixtures rebuild identically."""
+    icc = bytearray(ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes())
+    icc[24:36] = struct.pack(">6H", 2024, 1, 1, 0, 0, 0)
+    icc[84:100] = bytes(16)  # profile ID (an MD5 over the header) would no longer match
+    return bytes(icc)
+
+
+def stable_zip(file):
+    """Rewrites an OOXML package with fixed timestamps (openpyxl stamps the save time)."""
+    import re
+    import zipfile
+
+    with zipfile.ZipFile(file) as z:
+        items = [(i, z.read(i.filename)) for i in z.infolist()]
+    with zipfile.ZipFile(file, "w", zipfile.ZIP_DEFLATED) as z:
+        for info, data in items:
+            if info.filename == "docProps/core.xml":
+                data = re.sub(rb"(<dcterms:(?:created|modified)[^>]*>)[^<]*", rb"\g<1>2024-05-17T10:30:00Z", data)
+            fixed = zipfile.ZipInfo(info.filename, date_time=(2024, 5, 17, 10, 30, 0))
+            fixed.compress_type = zipfile.ZIP_DEFLATED
+            z.writestr(fixed, data)
+
+
 def spreadsheets():
     wb = openpyxl.Workbook()
     ws = wb.active
@@ -204,6 +241,7 @@ def spreadsheets():
     s2.append(["a", "b"])
     s2.append([1, 2])
     wb.save(path("data", "customers.xlsx"))
+    stable_zip(path("data", "customers.xlsx"))
 
     rows = [
         ["ID", "Ime", "Iznos", "Napomena"],
@@ -234,6 +272,7 @@ def spreadsheets():
 
 if __name__ == "__main__":
     jpeg_with_everything()
+    big_photo()
     orientations()
     png_alpha()
     animations()

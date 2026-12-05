@@ -6,7 +6,9 @@ import { setQpdfWasm } from '../src/core/pdf/qpdf';
 const require = createRequire(import.meta.url);
 setQpdfWasm(require.resolve('@neslinesli93/qpdf-wasm/dist/qpdf.wasm'));
 
-export const fontBytes = new Uint8Array(readFileSync(new URL('../src/assets/fonts/NotoSans-Files.ttf', import.meta.url)));
+export const fontBytes = new Uint8Array(
+  readFileSync(new URL('../src/assets/fonts/NotoSans-Files.ttf', import.meta.url)),
+);
 
 /** A PDF whose page i carries the text "<label> page <i>", so order can be read back. */
 export async function makePdf(pages: number, label: string): Promise<Uint8Array> {
@@ -29,7 +31,13 @@ export async function pageTexts(pdf: Uint8Array, password?: string): Promise<str
   const out: string[] = [];
   for (let i = 1; i <= doc.numPages; i++) {
     const tc = await (await doc.getPage(i)).getTextContent();
-    out.push(tc.items.map((it) => ('str' in it ? it.str : '')).join(' ').replace(/\s+/g, ' ').trim());
+    out.push(
+      tc.items
+        .map((it) => ('str' in it ? it.str : ''))
+        .join(' ')
+        .replace(/\s+/g, ' ')
+        .trim(),
+    );
   }
   await task.destroy();
   return out;

@@ -59,7 +59,20 @@ function tiffAt(b: Uint8Array, base: number): Tiff | null {
   return { le, dv, base };
 }
 
-const TYPE_SIZE: Record<number, number> = { 1: 1, 2: 1, 3: 2, 4: 4, 5: 8, 6: 1, 7: 1, 8: 2, 9: 4, 10: 8, 11: 4, 12: 8 };
+const TYPE_SIZE: Record<number, number> = {
+  1: 1,
+  2: 1,
+  3: 2,
+  4: 4,
+  5: 8,
+  6: 1,
+  7: 1,
+  8: 2,
+  9: 4,
+  10: 8,
+  11: 4,
+  12: 8,
+};
 
 function findEntry(t: Tiff, ifd: number, tag: number): number | null {
   const n = t.dv.getUint16(t.base + ifd, t.le);
@@ -156,7 +169,10 @@ function jpegEnd(b: Uint8Array, from: number): number {
   return b.length;
 }
 
-export function stripJpeg(input: Uint8Array, o: StripOptions): { bytes: Uint8Array; report: StripReport } {
+export function stripJpeg(
+  input: Uint8Array,
+  o: StripOptions,
+): { bytes: Uint8Array; report: StripReport } {
   if (input[0] !== 0xff || input[1] !== 0xd8) throw new FileError('decodeFailed');
   const removed = new Set<string>();
   const kept = new Set<string>();
@@ -194,7 +210,11 @@ export function stripJpeg(input: Uint8Array, o: StripOptions): { bytes: Uint8Arr
         removed.add('exif');
         keep = false;
       }
-    } else if (m === 0xe1 && (ascii(body, 0, XMP_SIG.length) === XMP_SIG || ascii(body, 0, XMP_EXT_SIG.length) === XMP_EXT_SIG)) {
+    } else if (
+      m === 0xe1 &&
+      (ascii(body, 0, XMP_SIG.length) === XMP_SIG ||
+        ascii(body, 0, XMP_EXT_SIG.length) === XMP_EXT_SIG)
+    ) {
       removed.add('xmp');
       keep = false;
     } else if (m === 0xed) {
@@ -237,15 +257,32 @@ export function stripJpeg(input: Uint8Array, o: StripOptions): { bytes: Uint8Arr
 
 const PNG_SIG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 /** Ancillary chunks that affect how the pixels look, or animation; kept in every mode. */
-const PNG_RENDERING = new Set(['tRNS', 'gAMA', 'cHRM', 'sRGB', 'sBIT', 'bKGD', 'pHYs', 'acTL', 'fcTL', 'fdAT', 'cICP', 'mDCV', 'cLLI']);
+const PNG_RENDERING = new Set([
+  'tRNS',
+  'gAMA',
+  'cHRM',
+  'sRGB',
+  'sBIT',
+  'bKGD',
+  'pHYs',
+  'acTL',
+  'fcTL',
+  'fdAT',
+  'cICP',
+  'mDCV',
+  'cLLI',
+]);
 
-export function stripPng(input: Uint8Array, o: StripOptions): { bytes: Uint8Array; report: StripReport } {
+export function stripPng(
+  input: Uint8Array,
+  o: StripOptions,
+): { bytes: Uint8Array; report: StripReport } {
   if (!PNG_SIG.every((v, k) => input[k] === v)) throw new FileError('decodeFailed');
   const dv = new DataView(input.buffer, input.byteOffset, input.byteLength);
   const removed = new Set<string>();
   const kept = new Set<string>();
   const parts: Uint8Array[] = [input.subarray(0, 8)];
-  for (let i = 8; i + 12 <= input.length; ) {
+  for (let i = 8; i + 12 <= input.length;) {
     const len = dv.getUint32(i);
     const type = ascii(input, i + 4, 4);
     const chunk = input.subarray(i, i + 12 + len);
@@ -286,15 +323,19 @@ export function stripPng(input: Uint8Array, o: StripOptions): { bytes: Uint8Arra
 
 // ---------- WebP ----------
 
-export function stripWebp(input: Uint8Array, o: StripOptions): { bytes: Uint8Array; report: StripReport } {
-  if (ascii(input, 0, 4) !== 'RIFF' || ascii(input, 8, 4) !== 'WEBP') throw new FileError('decodeFailed');
+export function stripWebp(
+  input: Uint8Array,
+  o: StripOptions,
+): { bytes: Uint8Array; report: StripReport } {
+  if (ascii(input, 0, 4) !== 'RIFF' || ascii(input, 8, 4) !== 'WEBP')
+    throw new FileError('decodeFailed');
   const dv = new DataView(input.buffer, input.byteOffset, input.byteLength);
   const removed = new Set<string>();
   const kept = new Set<string>();
   const chunks: Uint8Array[] = [];
   let vp8x: Uint8Array | null = null;
   const riffEnd = Math.min(input.length, 8 + dv.getUint32(4, true));
-  for (let i = 12; i + 8 <= riffEnd; ) {
+  for (let i = 12; i + 8 <= riffEnd;) {
     const type = ascii(input, i, 4);
     const size = dv.getUint32(i + 4, true);
     const total = 8 + size + (size & 1);
@@ -340,7 +381,11 @@ export function stripWebp(input: Uint8Array, o: StripOptions): { bytes: Uint8Arr
 
 export type StrippableFormat = 'jpeg' | 'png' | 'webp';
 
-export function stripMetadata(format: StrippableFormat, input: Uint8Array, o: StripOptions): { bytes: Uint8Array; report: StripReport } {
+export function stripMetadata(
+  format: StrippableFormat,
+  input: Uint8Array,
+  o: StripOptions,
+): { bytes: Uint8Array; report: StripReport } {
   if (format === 'jpeg') return stripJpeg(input, o);
   if (format === 'png') return stripPng(input, o);
   return stripWebp(input, o);

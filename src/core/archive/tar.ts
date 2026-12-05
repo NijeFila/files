@@ -12,7 +12,11 @@ export async function gunzip(blob: Blob, budget = LIMITS.zipTotalBytes): Promise
   let failure: FileError | null = null;
   const g = new Gunzip((chunk) => {
     produced += chunk.length;
-    if (produced > budget || (produced > 1024 * 1024 && produced / Math.max(1, blob.size) > LIMITS.zipRatio)) failure = new FileError('zipBomb');
+    if (
+      produced > budget ||
+      (produced > 1024 * 1024 && produced / Math.max(1, blob.size) > LIMITS.zipRatio)
+    )
+      failure = new FileError('zipBomb');
     else chunks.push(chunk);
   });
   const reader = blob.stream().getReader();
@@ -77,7 +81,7 @@ function octal(b: Uint8Array, start: number, len: number): number {
 function paxRecords(data: Uint8Array): Record<string, string> {
   const text = new TextDecoder('utf-8').decode(data);
   const out: Record<string, string> = {};
-  for (let p = 0; p < text.length; ) {
+  for (let p = 0; p < text.length;) {
     const space = text.indexOf(' ', p);
     if (space < 0) break;
     const len = Number.parseInt(text.slice(p, space), 10);
@@ -91,12 +95,14 @@ function paxRecords(data: Uint8Array): Record<string, string> {
 }
 
 /** Parses a tar stream held in memory (ustar, pax and GNU long names). */
-export function listTar(tar: Uint8Array): ArchiveListing & { data: (e: ArchiveEntry) => Uint8Array } {
+export function listTar(
+  tar: Uint8Array,
+): ArchiveListing & { data: (e: ArchiveEntry) => Uint8Array } {
   const entries: ArchiveEntry[] = [];
   let totalSize = 0;
   let longName: string | null = null;
   let pax: Record<string, string> = {};
-  for (let p = 0; p + 512 <= tar.length; ) {
+  for (let p = 0; p + 512 <= tar.length;) {
     const h = tar.subarray(p, p + 512);
     if (h.every((b) => b === 0)) break;
     let sum = 0;
@@ -121,7 +127,8 @@ export function listTar(tar: Uint8Array): ArchiveListing & { data: (e: ArchiveEn
       const safe = safeArchivePath(name);
       const dir = type === '5';
       const link = type === '1' || type === '2';
-      if (entries.length >= LIMITS.zipEntries) throw new FileError('tooManyFiles', { count: entries.length, limit: LIMITS.zipEntries });
+      if (entries.length >= LIMITS.zipEntries)
+        throw new FileError('tooManyFiles', { count: entries.length, limit: LIMITS.zipEntries });
       entries.push({
         index: entries.length,
         name,

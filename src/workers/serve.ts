@@ -40,12 +40,16 @@ export function serve(handlers: Record<string, Handler>): void {
         if (!handler) throw new Error(`unknown method ${method}`);
         const ctx: Ctx = { progress: (p) => self.postMessage({ id, progress: p }) };
         const out = await handler(args as never, ctx);
-        if (out instanceof Transfer) self.postMessage({ id, result: out.value }, { transfer: out.list });
+        if (out instanceof Transfer)
+          self.postMessage({ id, result: out.value }, { transfer: out.list });
         else self.postMessage({ id, result: out });
       } catch (e) {
         const err = toFileError(e);
         if (err.code === 'unexpected') console.error(e);
-        self.postMessage({ id, error: { name: 'FileError', code: err.code, params: err.params, message: err.message } });
+        self.postMessage({
+          id,
+          error: { name: 'FileError', code: err.code, params: err.params, message: err.message },
+        });
       }
     });
   });

@@ -38,7 +38,8 @@ export interface EncodeOptions {
 }
 
 export function canvas(width: number, height: number): OffscreenCanvasRenderingContext2D {
-  if (width < 1 || height < 1 || width * height > LIMITS.imagePixels) throw new FileError('tooManyPixels', { pixels: width * height });
+  if (width < 1 || height < 1 || width * height > LIMITS.imagePixels)
+    throw new FileError('tooManyPixels', { pixels: width * height });
   const c = new OffscreenCanvas(width, height);
   const ctx = c.getContext('2d', { willReadFrequently: true });
   if (!ctx) throw new FileError('tooManyPixels', { pixels: width * height });
@@ -52,7 +53,11 @@ function readPixels(ctx: OffscreenCanvasRenderingContext2D): ImageData {
   if (width * height > 4_000_000) {
     const d = data.data;
     let nonZero = false;
-    for (let i = 3; i < d.length; i += 4096) if (d[i] !== 0) { nonZero = true; break; }
+    for (let i = 3; i < d.length; i += 4096)
+      if (d[i] !== 0) {
+        nonZero = true;
+        break;
+      }
     if (!nonZero) throw new FileError('tooManyPixels', { pixels: width * height });
   }
   return data;
@@ -64,19 +69,27 @@ export function hasTransparency(d: ImageData): boolean {
   return false;
 }
 
-let heif: Promise<{ HeifDecoder: new () => { decode(b: Uint8Array): HeifImage[]; decoder: number }; heif_context_free(p: number): void }> | null = null;
+let heif: Promise<{
+  HeifDecoder: new () => { decode(b: Uint8Array): HeifImage[]; decoder: number };
+  heif_context_free(p: number): void;
+}> | null = null;
 interface HeifImage {
   is_primary(): boolean;
   get_width(): number;
   get_height(): number;
-  display(img: { data: Uint8ClampedArray; width: number; height: number }, cb: (r: unknown) => void): void;
+  display(
+    img: { data: Uint8ClampedArray; width: number; height: number },
+    cb: (r: unknown) => void,
+  ): void;
   free(): void;
 }
 
 async function decodeHeic(bytes: Uint8Array): Promise<ImageData> {
   heif ??= (async () => {
     const [{ default: factory }, { default: wasmUrl }] = await Promise.all([
-      import('libheif-js/libheif-wasm/libheif.js' as string) as Promise<{ default: (o: object) => Promise<never> }>,
+      import('libheif-js/libheif-wasm/libheif.js' as string) as Promise<{
+        default: (o: object) => Promise<never>;
+      }>,
       import('libheif-js/libheif-wasm/libheif.wasm?url'),
     ]);
     return factory({ locateFile: () => wasmUrl });
@@ -89,9 +102,14 @@ async function decodeHeic(bytes: Uint8Array): Promise<ImageData> {
     if (!img) throw new FileError('decodeFailed');
     const width = img.get_width();
     const height = img.get_height();
-    if (width * height > LIMITS.imagePixels) throw new FileError('tooManyPixels', { pixels: width * height });
+    if (width * height > LIMITS.imagePixels)
+      throw new FileError('tooManyPixels', { pixels: width * height });
     const out = new ImageData(width, height);
-    await new Promise<void>((resolve, reject) => img.display({ data: out.data, width, height }, (r) => (r ? resolve() : reject(new FileError('decodeFailed')))));
+    await new Promise<void>((resolve, reject) =>
+      img.display({ data: out.data, width, height }, (r) =>
+        r ? resolve() : reject(new FileError('decodeFailed')),
+      ),
+    );
     for (const i of images) i.free();
     return out;
   } finally {
@@ -99,8 +117,17 @@ async function decodeHeic(bytes: Uint8Array): Promise<ImageData> {
   }
 }
 
-async function decodeWithBrowser(blob: Blob, maxPixels: number, width?: number, height?: number): Promise<{ data: ImageData; downscaled: boolean }> {
-  const opts: ImageBitmapOptions = { imageOrientation: 'from-image', premultiplyAlpha: 'none', colorSpaceConversion: 'default' };
+async function decodeWithBrowser(
+  blob: Blob,
+  maxPixels: number,
+  width?: number,
+  height?: number,
+): Promise<{ data: ImageData; downscaled: boolean }> {
+  const opts: ImageBitmapOptions = {
+    imageOrientation: 'from-image',
+    premultiplyAlpha: 'none',
+    colorSpaceConversion: 'default',
+  };
   let downscaled = false;
   if (width && height && width * height > maxPixels) {
     const s = Math.sqrt(maxPixels / (width * height));
@@ -123,7 +150,11 @@ async function decodeWithBrowser(blob: Blob, maxPixels: number, width?: number, 
  * Decodes to RGBA in displayed orientation. `dims` from the header lets huge images be refused
  * before any pixel memory is allocated.
  */
-export async function decodeImage(blob: Blob, format: FormatId, dims?: { width?: number; height?: number }): Promise<Decoded> {
+export async function decodeImage(
+  blob: Blob,
+  format: FormatId,
+  dims?: { width?: number; height?: number },
+): Promise<Decoded> {
   if (dims?.width && dims.height && dims.width * dims.height > LIMITS.imagePixels)
     throw new FileError('tooManyPixels', { pixels: dims.width * dims.height });
   let data: ImageData;
@@ -133,7 +164,12 @@ export async function decodeImage(blob: Blob, format: FormatId, dims?: { width?:
       data = await decodeHeic(new Uint8Array(await blob.arrayBuffer()));
     } else {
       try {
-        ({ data, downscaled } = await decodeWithBrowser(blob, LIMITS.imagePixels, dims?.width, dims?.height));
+        ({ data, downscaled } = await decodeWithBrowser(
+          blob,
+          LIMITS.imagePixels,
+          dims?.width,
+          dims?.height,
+        ));
       } catch (e) {
         if (format !== 'avif' || e instanceof FileError) throw e;
         const { decode } = await import('@jsquash/avif');
@@ -175,9 +211,16 @@ export async function resize(src: ImageData, width: number, height: number): Pro
   width = Math.max(1, Math.round(width));
   height = Math.max(1, Math.round(height));
   if (width === src.width && height === src.height) return src;
-  if (width * height > LIMITS.imagePixels) throw new FileError('tooManyPixels', { pixels: width * height });
+  if (width * height > LIMITS.imagePixels)
+    throw new FileError('tooManyPixels', { pixels: width * height });
   const { default: resizeCodec } = await import('@jsquash/resize');
-  return resizeCodec(src, { width, height, method: 'lanczos3', premultiply: true, linearRGB: true });
+  return resizeCodec(src, {
+    width,
+    height,
+    method: 'lanczos3',
+    premultiply: true,
+    linearRGB: true,
+  });
 }
 
 /** Paints transparent pixels onto a solid colour, for formats without alpha. */
@@ -201,22 +244,33 @@ export async function encodeImage(data: ImageData, o: EncodeOptions): Promise<Ui
     switch (o.format) {
       case 'jpeg': {
         const { encode } = await import('@jsquash/jpeg');
-        return new Uint8Array(await encode(data, { quality: q, progressive: true, optimize_coding: true }));
+        return new Uint8Array(
+          await encode(data, { quality: q, progressive: true, optimize_coding: true }),
+        );
       }
       case 'png': {
         const { encode } = await import('@jsquash/png');
         const png = await encode(data);
         if (!o.optimize) return new Uint8Array(png);
         const { optimise } = await import('@jsquash/oxipng');
-        return new Uint8Array(await optimise(png, { level: 2, interlace: false, optimiseAlpha: true }));
+        return new Uint8Array(
+          await optimise(png, { level: 2, interlace: false, optimiseAlpha: true }),
+        );
       }
       case 'webp': {
         const { encode } = await import('@jsquash/webp');
-        return new Uint8Array(await encode(data, o.lossless ? { lossless: 1, quality: 100, exact: 1 } : { quality: q, method: 4 }));
+        return new Uint8Array(
+          await encode(
+            data,
+            o.lossless ? { lossless: 1, quality: 100, exact: 1 } : { quality: q, method: 4 },
+          ),
+        );
       }
       case 'avif': {
         const { encode } = await import('@jsquash/avif');
-        return new Uint8Array(await encode(data, o.lossless ? { lossless: true } : { quality: q, speed: 6 }));
+        return new Uint8Array(
+          await encode(data, o.lossless ? { lossless: true } : { quality: q, speed: 6 }),
+        );
       }
     }
   } catch (e) {
@@ -228,7 +282,9 @@ export async function encodeImage(data: ImageData, o: EncodeOptions): Promise<Ui
 /** Grayscale JPEG for single-channel PDF images (the PDF colour space must match). */
 export async function encodeGrayJpeg(data: ImageData, quality: number): Promise<Uint8Array> {
   const { encode } = await import('@jsquash/jpeg');
-  return new Uint8Array(await encode(data, { quality, progressive: true, optimize_coding: true, color_space: 1 }));
+  return new Uint8Array(
+    await encode(data, { quality, progressive: true, optimize_coding: true, color_space: 1 }),
+  );
 }
 
 export const MIME: Record<OutputFormat, string> = {
@@ -238,4 +294,9 @@ export const MIME: Record<OutputFormat, string> = {
   avif: 'image/avif',
 };
 
-export const EXT: Record<OutputFormat, string> = { jpeg: 'jpg', png: 'png', webp: 'webp', avif: 'avif' };
+export const EXT: Record<OutputFormat, string> = {
+  jpeg: 'jpg',
+  png: 'png',
+  webp: 'webp',
+  avif: 'avif',
+};

@@ -33,10 +33,31 @@ function sniffIsoBmff(b: Uint8Array): FormatId | null {
   for (let i = 16; i + 4 <= Math.min(size, b.length); i += 4) brands.push(ascii(b, i, 4));
   const has = (...xs: string[]) => brands.some((br) => xs.includes(br));
   if (has('avif', 'avis')) return 'avif';
-  if (has('heic', 'heix', 'heim', 'heis', 'hevc', 'hevx', 'hevm', 'hevs', 'mif1', 'msf1')) return 'heic';
+  if (has('heic', 'heix', 'heim', 'heis', 'hevc', 'hevx', 'hevm', 'hevs', 'mif1', 'msf1'))
+    return 'heic';
   if (has('M4A ', 'M4B ', 'M4P ')) return 'm4a';
   if (brands[0] === 'qt  ') return 'mov';
-  if (has('isom', 'iso2', 'iso4', 'iso5', 'iso6', 'mp41', 'mp42', 'avc1', 'dash', 'M4V ', 'MSNV', '3gp4', '3gp5', '3gp6', '3g2a', 'mmp4', 'f4v '))
+  if (
+    has(
+      'isom',
+      'iso2',
+      'iso4',
+      'iso5',
+      'iso6',
+      'mp41',
+      'mp42',
+      'avc1',
+      'dash',
+      'M4V ',
+      'MSNV',
+      '3gp4',
+      '3gp5',
+      '3gp6',
+      '3g2a',
+      'mmp4',
+      'f4v ',
+    )
+  )
     return 'mp4';
   return null;
 }
@@ -67,16 +88,27 @@ function sniffText(b: Uint8Array, ext: string): FormatId {
   if (startsWith(b, [0xef, 0xbb, 0xbf])) i = 3;
   while (i < b.length && (b[i] === 0x20 || b[i] === 0x09 || b[i] === 0x0a || b[i] === 0x0d)) i++;
   const lead = ascii(b, i, 256).toLowerCase();
-  if ((lead.startsWith('<?xml') || lead.startsWith('<svg') || lead.startsWith('<!--')) && indexOfAscii(b, '<svg', 0, 4096) >= 0)
+  if (
+    (lead.startsWith('<?xml') || lead.startsWith('<svg') || lead.startsWith('<!--')) &&
+    indexOfAscii(b, '<svg', 0, 4096) >= 0
+  )
     return 'svg';
-  if (ext === 'json' || ext === 'geojson' || lead.startsWith('{') || lead.startsWith('[')) return 'json';
+  if (ext === 'json' || ext === 'geojson' || lead.startsWith('{') || lead.startsWith('['))
+    return 'json';
   if (ext === 'tsv' || ext === 'tab') return 'tsv';
   if (ext === 'csv') return 'csv';
   // Without a telling extension, a regular delimiter count on the first lines means a table.
   const text = ascii(b, i, 4096);
-  const lines = text.split(/\r?\n/).slice(0, 5).filter((l) => l.length > 0);
+  const lines = text
+    .split(/\r?\n/)
+    .slice(0, 5)
+    .filter((l) => l.length > 0);
   if (lines.length >= 2) {
-    for (const [delim, id] of [['\t', 'tsv'], [';', 'csv'], [',', 'csv']] as const) {
+    for (const [delim, id] of [
+      ['\t', 'tsv'],
+      [';', 'csv'],
+      [',', 'csv'],
+    ] as const) {
       const counts = lines.map((l) => l.split(delim).length - 1);
       if (counts[0]! > 0 && counts.every((c) => c === counts[0])) return id;
     }
@@ -98,7 +130,8 @@ export function sniffBytes(b: Uint8Array, name = ''): FormatId | null {
   }
   const iso = sniffIsoBmff(b);
   if (iso) return iso;
-  if (startsWith(b, [0x50, 0x4b, 0x03, 0x04]) || startsWith(b, [0x50, 0x4b, 0x05, 0x06])) return 'zip';
+  if (startsWith(b, [0x50, 0x4b, 0x03, 0x04]) || startsWith(b, [0x50, 0x4b, 0x05, 0x06]))
+    return 'zip';
   if (startsWith(b, [0x1f, 0x8b])) return 'gzip';
   if (ascii(b, 257, 5) === 'ustar') return 'tar';
   if (startsWith(b, [0x37, 0x7a, 0xbc, 0xaf, 0x27, 0x1c])) return '7z';
@@ -111,7 +144,8 @@ export function sniffBytes(b: Uint8Array, name = ''): FormatId | null {
     return indexOfAscii(b, 'webm', 0, 64) >= 0 ? 'webm' : 'mkv';
   }
   if (ascii(b, 0, 2) === 'BM' && b.length > 26 && b[14]! >= 12) return 'bmp';
-  if (startsWith(b, [0x49, 0x49, 0x2a, 0x00]) || startsWith(b, [0x4d, 0x4d, 0x00, 0x2a])) return 'tiff';
+  if (startsWith(b, [0x49, 0x49, 0x2a, 0x00]) || startsWith(b, [0x4d, 0x4d, 0x00, 0x2a]))
+    return 'tiff';
   if (startsWith(b, [0x00, 0x00, 0x01, 0x00]) && b.length > 6 && b[4]! > 0) return 'ico';
   if (ascii(b, 0, 2) === 'MZ') return 'exe';
   if (startsWith(b, [0x7f, 0x45, 0x4c, 0x46])) return 'elf';
@@ -153,7 +187,7 @@ async function zipFlavour(blob: Blob): Promise<FormatId> {
   const cd = new Uint8Array(await blob.slice(cdOffset, cdOffset + cdSize).arrayBuffer());
   const names: string[] = [];
   const cdv = new DataView(cd.buffer);
-  for (let p = 0; p + 46 <= cd.length && names.length < 2000; ) {
+  for (let p = 0; p + 46 <= cd.length && names.length < 2000;) {
     if (cdv.getUint32(p, true) !== 0x02014b50) break;
     const nameLen = cdv.getUint16(p + 28, true);
     const extraLen = cdv.getUint16(p + 30, true);
@@ -174,20 +208,28 @@ async function zipFlavour(blob: Blob): Promise<FormatId> {
 function imageSize(b: Uint8Array, format: FormatId): { width: number; height: number } | null {
   const dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
   try {
-    if (format === 'png' && b.length >= 24) return { width: dv.getUint32(16), height: dv.getUint32(20) };
-    if (format === 'gif' && b.length >= 10) return { width: dv.getUint16(6, true), height: dv.getUint16(8, true) };
-    if (format === 'bmp' && b.length >= 26) return { width: dv.getInt32(18, true), height: Math.abs(dv.getInt32(22, true)) };
+    if (format === 'png' && b.length >= 24)
+      return { width: dv.getUint32(16), height: dv.getUint32(20) };
+    if (format === 'gif' && b.length >= 10)
+      return { width: dv.getUint16(6, true), height: dv.getUint16(8, true) };
+    if (format === 'bmp' && b.length >= 26)
+      return { width: dv.getInt32(18, true), height: Math.abs(dv.getInt32(22, true)) };
     if (format === 'webp' && b.length >= 30) {
       const chunk = ascii(b, 12, 4);
-      if (chunk === 'VP8X') return { width: 1 + (b[24]! | (b[25]! << 8) | (b[26]! << 16)), height: 1 + (b[27]! | (b[28]! << 8) | (b[29]! << 16)) };
+      if (chunk === 'VP8X')
+        return {
+          width: 1 + (b[24]! | (b[25]! << 8) | (b[26]! << 16)),
+          height: 1 + (b[27]! | (b[28]! << 8) | (b[29]! << 16)),
+        };
       if (chunk === 'VP8L') {
         const bits = dv.getUint32(21, true);
         return { width: (bits & 0x3fff) + 1, height: ((bits >> 14) & 0x3fff) + 1 };
       }
-      if (chunk === 'VP8 ') return { width: dv.getUint16(26, true) & 0x3fff, height: dv.getUint16(28, true) & 0x3fff };
+      if (chunk === 'VP8 ')
+        return { width: dv.getUint16(26, true) & 0x3fff, height: dv.getUint16(28, true) & 0x3fff };
     }
     if (format === 'jpeg') {
-      for (let i = 2; i + 9 < b.length; ) {
+      for (let i = 2; i + 9 < b.length;) {
         if (b[i] !== 0xff) return null;
         const marker = b[i + 1]!;
         if (marker === 0xd8 || marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) {
@@ -195,7 +237,13 @@ function imageSize(b: Uint8Array, format: FormatId): { width: number; height: nu
           continue;
         }
         const len = dv.getUint16(i + 2);
-        if (marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc)
+        if (
+          marker >= 0xc0 &&
+          marker <= 0xcf &&
+          marker !== 0xc4 &&
+          marker !== 0xc8 &&
+          marker !== 0xcc
+        )
           return { height: dv.getUint16(i + 5), width: dv.getUint16(i + 7) };
         i += 2 + len;
       }
@@ -218,13 +266,21 @@ function imageSize(b: Uint8Array, format: FormatId): { width: number; height: nu
 }
 
 function isAnimated(b: Uint8Array, format: FormatId): boolean {
-  if (format === 'png') return indexOfAscii(b, 'acTL', 8, Math.min(b.length, 4096)) >= 0 && indexOfAscii(b, 'acTL', 8) < indexOfAscii(b, 'IDAT', 8);
+  if (format === 'png')
+    return (
+      indexOfAscii(b, 'acTL', 8, Math.min(b.length, 4096)) >= 0 &&
+      indexOfAscii(b, 'acTL', 8) < indexOfAscii(b, 'IDAT', 8)
+    );
   if (format === 'webp') return ascii(b, 12, 4) === 'VP8X' && (b[20]! & 0x02) !== 0;
   if (format === 'avif') return indexOfAscii(b, 'avis', 0, 64) >= 0;
   if (format === 'gif') {
     // Count image descriptors that follow a graphic control extension; two or more means frames.
     let frames = 0;
-    for (let i = indexOfAscii(b, '\x21\xf9\x04'); i >= 0 && frames < 2; i = indexOfAscii(b, '\x21\xf9\x04', i + 3)) {
+    for (
+      let i = indexOfAscii(b, '\x21\xf9\x04');
+      i >= 0 && frames < 2;
+      i = indexOfAscii(b, '\x21\xf9\x04', i + 3)
+    ) {
       if (b[i + 8] === 0x2c) frames++;
     }
     return frames >= 2;
@@ -244,22 +300,27 @@ export async function inspectFile(file: Blob, name: string): Promise<Inspection>
   const facts: Inspection['facts'] = {};
   if (format === 'zip') format = await zipFlavour(file);
   if (format === 'pdf') {
-    const tail = file.size > HEAD ? new Uint8Array(await file.slice(file.size - HEAD).arrayBuffer()) : head;
+    const tail =
+      file.size > HEAD ? new Uint8Array(await file.slice(file.size - HEAD).arrayBuffer()) : head;
     Object.assign(facts, pdfFacts(head, tail));
   }
   if (format && FORMATS[format].kind === 'image') {
     const size = imageSize(head, format);
     if (size) Object.assign(facts, size);
     // GIF frames can start far into the file, so animated GIFs up to 32 MiB are read whole.
-    const scan = format === 'gif' && file.size > HEAD && file.size <= 32 * 1024 * 1024
-      ? new Uint8Array(await file.arrayBuffer())
-      : head;
+    const scan =
+      format === 'gif' && file.size > HEAD && file.size <= 32 * 1024 * 1024
+        ? new Uint8Array(await file.arrayBuffer())
+        : head;
     facts.animated = isAnimated(scan, format);
   }
   const ext = extensionOf(name);
   const claimed = formatsForExtension(ext);
   const textual = format === 'txt' || format === 'csv' || format === 'tsv' || format === 'json';
   const extensionMismatch =
-    format !== null && claimed.length > 0 && !claimed.includes(format) && !(textual && claimed.some((c) => FORMATS[c].kind === 'data' || c === 'txt'));
+    format !== null &&
+    claimed.length > 0 &&
+    !claimed.includes(format) &&
+    !(textual && claimed.some((c) => FORMATS[c].kind === 'data' || c === 'txt'));
   return { format, extensionMismatch, size: file.size, facts };
 }

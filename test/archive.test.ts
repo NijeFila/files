@@ -5,7 +5,8 @@ import { safeArchivePath } from '../src/core/archive/paths';
 import { gunzip, gzipHeader, listTar } from '../src/core/archive/tar';
 import { createZip, extractZipEntry, listZip } from '../src/core/archive/zip';
 
-const fx = (p: string) => new Blob([readFileSync(new URL(`../fixtures/archives/${p}`, import.meta.url))]);
+const fx = (p: string) =>
+  new Blob([readFileSync(new URL(`../fixtures/archives/${p}`, import.meta.url))]);
 
 describe('safe paths', () => {
   it('refuses paths that leave the extraction folder', () => {
@@ -38,11 +39,18 @@ describe('ZIP reading', () => {
   });
   it('flags unsafe entries and symlinks instead of extracting them', async () => {
     const unsafe = (await listZip(fx('unsafe-paths.zip'))).entries;
-    expect(unsafe.filter((e) => e.path === null).map((e) => e.unsafe)).toEqual(['traversal', 'traversal', 'absolute', 'drive']);
+    expect(unsafe.filter((e) => e.path === null).map((e) => e.unsafe)).toEqual([
+      'traversal',
+      'traversal',
+      'absolute',
+      'drive',
+    ]);
     const links = (await listZip(fx('symlink.zip'))).entries;
     const link = links.find((e) => e.name === 'link-to-etc')!;
     expect(link.symlink).toBe(true);
-    await expect(extractZipEntry(fx('symlink.zip'), link)).rejects.toMatchObject({ code: 'unsupported' });
+    await expect(extractZipEntry(fx('symlink.zip'), link)).rejects.toMatchObject({
+      code: 'unsupported',
+    });
   });
   it('stops an expansion bomb while decompressing', async () => {
     const blob = fx('bomb.zip');
@@ -59,7 +67,9 @@ describe('ZIP reading', () => {
   it('reports encrypted entries and damaged archives', async () => {
     const [enc] = (await listZip(fx('encrypted-flag.zip'))).entries;
     expect(enc!.encrypted).toBe(true);
-    await expect(extractZipEntry(fx('encrypted-flag.zip'), enc!)).rejects.toMatchObject({ code: 'zipEncrypted' });
+    await expect(extractZipEntry(fx('encrypted-flag.zip'), enc!)).rejects.toMatchObject({
+      code: 'zipEncrypted',
+    });
     await expect(listZip(fx('truncated.zip'))).rejects.toMatchObject({ code: 'zipDamaged' });
   });
 });
@@ -80,7 +90,9 @@ describe('ZIP writing', () => {
     expect(txt.method).toBe(8);
     expect(txt.compressedSize).toBeLessThan(txt.size / 10);
     // General-purpose bit 11: names are flagged as UTF-8 for other unzip tools.
-    const cd = bytes.findIndex((b, i) => b === 0x50 && bytes[i + 1] === 0x4b && bytes[i + 2] === 1 && bytes[i + 3] === 2);
+    const cd = bytes.findIndex(
+      (b, i) => b === 0x50 && bytes[i + 1] === 0x4b && bytes[i + 2] === 1 && bytes[i + 3] === 2,
+    );
     expect(new DataView(bytes.buffer).getUint16(cd + 8, true) & 0x0800).toBe(0x0800);
   });
 });

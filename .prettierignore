@@ -6,3 +6,7 @@ fixtures
 pnpm-lock.yaml
 docs/formats.md
 docs/images
+.scratch
+node_modules
+test-results
+playwright-report

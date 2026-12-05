@@ -5,11 +5,31 @@ export type WorkerKind = 'pdf' | 'image' | 'archive' | 'data' | 'media';
 
 // Each worker is its own bundle, loaded only when a tool first needs it.
 const factories: Record<WorkerKind, () => Worker> = {
-  pdf: () => new Worker(new URL('../workers/pdf.worker.ts', import.meta.url), { type: 'module', name: 'files-pdf' }),
-  image: () => new Worker(new URL('../workers/image.worker.ts', import.meta.url), { type: 'module', name: 'files-image' }),
-  archive: () => new Worker(new URL('../workers/archive.worker.ts', import.meta.url), { type: 'module', name: 'files-archive' }),
-  data: () => new Worker(new URL('../workers/data.worker.ts', import.meta.url), { type: 'module', name: 'files-data' }),
-  media: () => new Worker(new URL('../workers/media.worker.ts', import.meta.url), { type: 'module', name: 'files-media' }),
+  pdf: () =>
+    new Worker(new URL('../workers/pdf.worker.ts', import.meta.url), {
+      type: 'module',
+      name: 'files-pdf',
+    }),
+  image: () =>
+    new Worker(new URL('../workers/image.worker.ts', import.meta.url), {
+      type: 'module',
+      name: 'files-image',
+    }),
+  archive: () =>
+    new Worker(new URL('../workers/archive.worker.ts', import.meta.url), {
+      type: 'module',
+      name: 'files-archive',
+    }),
+  data: () =>
+    new Worker(new URL('../workers/data.worker.ts', import.meta.url), {
+      type: 'module',
+      name: 'files-data',
+    }),
+  media: () =>
+    new Worker(new URL('../workers/media.worker.ts', import.meta.url), {
+      type: 'module',
+      name: 'files-media',
+    }),
 };
 
 interface Pending {
@@ -38,10 +58,10 @@ export function liveWorkers(): WorkerKind[] {
 }
 
 function slotFor(kind: WorkerKind): Slot {
-  let slot = slots.get(kind);
-  if (slot) {
-    clearTimeout(slot.idleTimer);
-    return slot;
+  const existing = slots.get(kind);
+  if (existing) {
+    clearTimeout(existing.idleTimer);
+    return existing;
   }
   const worker = factories[kind]();
   const s: Slot = { worker, pending: new Map() };
@@ -91,12 +111,21 @@ export interface CallOptions {
   transfer?: Transferable[];
 }
 
-export function call<T>(kind: WorkerKind, method: string, args: unknown, opts: CallOptions = {}): Promise<T> {
+export function call<T>(
+  kind: WorkerKind,
+  method: string,
+  args: unknown,
+  opts: CallOptions = {},
+): Promise<T> {
   if (opts.signal?.aborted) return Promise.reject(new FileError('cancelled'));
   const s = slotFor(kind);
   const id = nextId++;
   return new Promise<T>((resolve, reject) => {
-    s.pending.set(id, { resolve: resolve as (v: unknown) => void, reject, onProgress: opts.onProgress });
+    s.pending.set(id, {
+      resolve: resolve as (v: unknown) => void,
+      reject,
+      onProgress: opts.onProgress,
+    });
     opts.signal?.addEventListener('abort', () => kill(kind), { once: true });
     s.worker.postMessage({ id, method, args }, { transfer: opts.transfer ?? [] });
   });
