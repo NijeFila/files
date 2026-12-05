@@ -10,3 +10,4 @@ playwright-report/
 bench/.data/
 .DS_Store
 *.log
+public/tools.json

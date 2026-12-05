@@ -1,8 +1,16 @@
 {
   "name": "files",
   "version": "1.0.0",
-  "private": true,
   "description": "Local-first file toolkit for the browser: PDF, images, OCR, archives, spreadsheets and website assets, processed on your own device.",
+  "homepage": "https://nijefila.github.io/files/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/NijeFila/files.git"
+  },
+  "bugs": {
+    "url": "https://github.com/NijeFila/files/issues"
+  },
+  "private": true,
   "license": "Apache-2.0",
   "type": "module",
   "packageManager": "pnpm@9.15.9",
@@ -12,7 +20,7 @@
   "scripts": {
     "vendor": "node scripts/vendor-assets.mjs",
     "dev": "pnpm vendor && vite",
-    "build": "pnpm vendor && vite build && node scripts/postbuild.mjs",
+    "build": "pnpm vendor && tsx scripts/gen-docs.ts --json && vite build && node scripts/postbuild.mjs",
     "preview": "vite preview",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "eslint .",
@@ -20,9 +28,12 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "docs:formats": "tsx scripts/gen-docs.ts",
     "fixtures": "node scripts/fixtures/generate.mjs",
-    "check": "pnpm lint && pnpm format:check && pnpm typecheck && pnpm test && pnpm build && tsx scripts/gen-docs.ts --check"
+    "check": "pnpm lint && pnpm format:check && pnpm typecheck && pnpm test && tsx scripts/gen-docs.ts --check && pnpm build",
+    "docs": "tsx scripts/gen-docs.ts",
+    "bench": "node scripts/bench.mjs",
+    "screenshots": "node scripts/screenshots.mjs",
+    "release": "node scripts/release.mjs"
   },
   "dependencies": {
     "@jsquash/avif": "2.1.1",
