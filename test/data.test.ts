@@ -149,3 +149,17 @@ describe('XLSX', () => {
     ).toThrow();
   });
 });
+
+describe('JSON error location', () => {
+  it('finds the same place in every engine', async () => {
+    const { jsonErrorOffset } = await import('../src/core/data/json-locate');
+    expect(jsonErrorOffset('[1, 2]')).toBe(-1);
+    expect(jsonErrorOffset('{"a": [true, false, null, -1.5e3, "x\\u00e9"]}')).toBe(-1);
+    expect(jsonErrorOffset('[1,]')).toBe(3);
+    expect(jsonErrorOffset('{"a" 1}')).toBe(5);
+    expect(jsonErrorOffset('{"a": tru}')).toBe(9);
+    expect(jsonErrorOffset('"line\nbreak"')).toBe(5);
+    expect(jsonErrorOffset('[1] 2')).toBe(4);
+    expect(jsonErrorOffset('{"n": 01}')).toBe(7);
+  });
+});

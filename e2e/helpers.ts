@@ -44,7 +44,11 @@ export async function openTool(page: Page, id: string, lang = 'en'): Promise<voi
   // Leave first, so opening the same tool twice starts from an empty workspace.
   if (page.url().startsWith(ORIGIN)) await page.goto('about:blank');
   await page.goto(`/#/t/${id}?lang=${lang}`);
-  await expect(page.locator('.workspace')).toBeVisible();
+  // A browser without a feature the tool needs gets a notice instead of the tool. That is the
+  // intended behaviour, so the test is skipped with the reason rather than failed.
+  const needs = page.locator('.notice', { hasText: /This tool needs|Ovaj alat zahteva/ });
+  await expect(page.locator('.workspace').or(needs).first()).toBeVisible();
+  if (await needs.isVisible()) test.skip(true, (await needs.innerText()).trim());
 }
 
 export async function addFiles(page: Page, paths: string[], scope?: Locator): Promise<void> {
@@ -67,15 +71,32 @@ export async function downloadFirst(
   scope: Locator,
   index = 0,
 ): Promise<{ name: string; bytes: Uint8Array }> {
-  const [dl] = await Promise.all([
-    page.waitForEvent('download'),
-    scope
-      .getByRole('button', { name: /^Download$|^Preuzmi$/ })
-      .nth(index)
-      .click(),
-  ]);
-  const path = await dl.path();
-  return { name: dl.suggestedFilename(), bytes: new Uint8Array(readFileSync(path!)) };
+  const button = scope.getByRole('button', { name: /^Download$|^Preuzmi$/ }).nth(index);
+  // Firefox opens WebP results in a tab (its default action for that type) instead of saving
+  // them; read the bytes from that tab so the same checks apply.
+  const opened = page
+    .context()
+    .waitForEvent('page')
+    .then(async (tab) => {
+      const bytes = await tab.evaluate(async () => [
+        ...new Uint8Array(await (await fetch(location.href)).arrayBuffer()),
+      ]);
+      const name = (
+        await button.locator('xpath=ancestor::li[1]').locator('.name').first().innerText()
+      ).trim();
+      await tab.close();
+      return { name, bytes: new Uint8Array(bytes) };
+    });
+  const saved = page.waitForEvent('download').then(async (dl) => ({
+    name: dl.suggestedFilename(),
+    bytes: new Uint8Array(readFileSync((await dl.path())!)),
+  }));
+  // Whichever does not happen is abandoned when the test ends.
+  opened.catch(() => undefined);
+  saved.catch(() => undefined);
+  // A tab opening counts as a navigation that never settles, so do not wait for one.
+  await button.click({ noWaitAfter: true });
+  return Promise.race([saved, opened]);
 }
 
 export async function pdfTexts(bytes: Uint8Array, password?: string): Promise<string[]> {

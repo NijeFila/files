@@ -28,6 +28,9 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], serviceWorkers: 'allow' },
       testMatch: /offline/,
     },
+    // The tool tests again in Firefox and in WebKit, Safari's engine.
+    { name: 'firefox', use: { ...devices['Desktop Firefox'] }, testIgnore: /media|offline|app/ },
+    { name: 'webkit', use: { ...devices['Desktop Safari'] }, testIgnore: /media|offline|app/ },
   ],
   webServer: {
     command: 'npx vite preview --port 5191 --strictPort',

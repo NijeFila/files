@@ -10,6 +10,7 @@ import {
 } from '../src/core/web/snippets';
 import { en, type Message } from '../src/i18n/en';
 import { sr } from '../src/i18n/sr';
+import { LIMITATIONS } from '../src/registry/limitations';
 import { suggestTools } from '../src/registry/suggest';
 import { CATEGORIES, TOOLS } from '../src/registry/tools';
 import { VIEWS } from '../src/ui/views';
@@ -24,6 +25,11 @@ describe('tool registry', () => {
       expect(VIEWS[t.id], `${t.id} has a view`).toBeTypeOf('function');
     }
     expect(Object.keys(VIEWS).sort()).toEqual(TOOLS.map((t) => t.id).sort());
+  });
+
+  it('every tool states its limitations, and only registered tools do', () => {
+    for (const t of TOOLS) expect(LIMITATIONS[t.id]?.length, t.id).toBeGreaterThan(0);
+    expect(Object.keys(LIMITATIONS).sort()).toEqual(TOOLS.map((t) => t.id).sort());
   });
 
   it('every tool has a name and a description in both languages', () => {
