@@ -631,7 +631,10 @@ fieldset {
 }
 
 .choice .opt input {
-  margin-top: 0.25rem;
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  margin: 0.1rem 0 0;
 }
 
 .opt-label {
@@ -658,8 +661,12 @@ fieldset {
   cursor: pointer;
 }
 
+/* 24 px meets WCAG 2.5.8 on its own, also when a checkbox scrolls next to the sticky button. */
 .check input {
-  margin-top: 0.3rem;
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin: -0.05rem 0 0;
 }
 
 .color {
