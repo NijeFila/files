@@ -1,0 +1,8 @@
+dist
+release
+coverage
+public/vendor
+fixtures
+pnpm-lock.yaml
+docs/formats.md
+docs/images

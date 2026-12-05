@@ -1,0 +1,23 @@
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.avif binary
+*.heic binary
+*.gif binary
+*.pdf binary
+*.zip binary
+*.gz binary
+*.tar binary
+*.xlsx binary
+*.ttf binary
+*.woff2 binary
+*.mp3 binary
+*.wav binary
+*.flac binary
+*.ogg binary
+*.mp4 binary
+*.webm binary
+# Fixtures are byte-exact test inputs; some contain CRLF or non-UTF-8 text on purpose.
+fixtures/** -text

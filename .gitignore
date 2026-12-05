@@ -1,0 +1,12 @@
+node_modules/
+dist/
+release/
+coverage/
+public/vendor/
+*.tsbuildinfo
+.vite/
+test-results/
+playwright-report/
+bench/.data/
+.DS_Store
+*.log

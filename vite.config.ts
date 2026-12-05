@@ -1,0 +1,48 @@
+import { defineConfig, type Plugin } from 'vite';
+import { CSP } from './src/csp';
+
+// The production page carries its own CSP so that hosts which cannot set headers (GitHub Pages,
+// a folder on a USB stick served by any static server) still get it. Dev skips it because Vite's
+// HMR client needs a websocket.
+function contentSecurityPolicy(): Plugin {
+  return {
+    name: 'files-csp',
+    apply: 'build',
+    transformIndexHtml(html) {
+      return html.replace(
+        '<meta charset="utf-8" />',
+        `<meta charset="utf-8" />\n    <meta http-equiv="Content-Security-Policy" content="${CSP}" />`,
+      );
+    },
+  };
+}
+
+export default defineConfig({
+  base: './',
+  plugins: [contentSecurityPolicy()],
+  oxc: {
+    jsx: { runtime: 'automatic', importSource: 'preact' },
+  },
+  worker: { format: 'es' },
+  optimizeDeps: {
+    // These packages locate their .wasm files relative to import.meta.url; pre-bundling would
+    // move the JS away from the binaries.
+    exclude: [
+      '@jsquash/avif',
+      '@jsquash/jpeg',
+      '@jsquash/png',
+      '@jsquash/oxipng',
+      '@jsquash/resize',
+      '@jsquash/webp',
+    ],
+  },
+  build: {
+    target: 'es2022',
+    modulePreload: { polyfill: false },
+    reportCompressedSize: false,
+    sourcemap: false,
+    chunkSizeWarningLimit: 1500,
+  },
+  server: { port: 5190, strictPort: true },
+  preview: { port: 5191, strictPort: true },
+});
