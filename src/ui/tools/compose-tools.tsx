@@ -352,17 +352,26 @@ function CropPanel({
 }) {
   const [crop, setCrop] = useState(s.crop ?? { x: 0, y: 0, w: 1, h: 1 });
   const [url, setUrl] = useState<string>();
+  const [error, setError] = useState<FileError | null>(null);
   useEffect(() => {
     let u: string | undefined;
+    let alive = true;
     call<{ bytes: Uint8Array; mime: string; width: number; height: number }>('image', 'preview', {
       src: source(s.item),
       maxSide: 1200,
-    }).then((r) => {
-      s.dims = { width: r.width, height: r.height };
-      u = URL.createObjectURL(blobOf(r.bytes, r.mime));
-      setUrl(u);
-    });
-    return () => u && URL.revokeObjectURL(u);
+    }).then(
+      (r) => {
+        s.dims = { width: r.width, height: r.height };
+        u = URL.createObjectURL(blobOf(r.bytes, r.mime));
+        if (alive) setUrl(u);
+        else URL.revokeObjectURL(u);
+      },
+      (e) => alive && setError(toFileError(e)),
+    );
+    return () => {
+      alive = false;
+      if (u) URL.revokeObjectURL(u);
+    };
   }, [s.item.id]);
   useEffect(() => onChange(crop), [crop]);
   const drag = useRef<{ sx: number; sy: number; c: typeof crop; kind: string } | null>(null);
@@ -397,6 +406,13 @@ function CropPanel({
     (e.currentTarget as Element).setPointerCapture(e.pointerId);
     drag.current = { sx: e.clientX, sy: e.clientY, c: crop, kind };
   };
+  if (error)
+    return (
+      <div class="editor">
+        <p class="hint">{s.item.file.name}</p>
+        <ErrorNote error={error} />
+      </div>
+    );
   if (!url) return null;
   return (
     <div class="editor">

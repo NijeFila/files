@@ -217,3 +217,18 @@ test('workflow: photos to one document', async ({ page }) => {
     Math.round(Math.max(p.getWidth(), p.getHeight())),
   ]).toEqual([595, 842]);
 });
+
+test('photos to document: a damaged photo says so when chosen for cropping', async ({ page }) => {
+  await openTool(page, 'photos-to-pdf');
+  const broken = Buffer.concat([
+    Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10]),
+    Buffer.alloc(200, 7),
+  ]);
+  await page
+    .locator('.work input[type=file]')
+    .first()
+    .setInputFiles({ name: 'damaged.jpg', mimeType: 'image/jpeg', buffer: broken });
+  await expect(page.locator('.tile')).toHaveCount(1);
+  await page.getByRole('button', { name: 'damaged.jpg', exact: true }).click();
+  await expect(page.getByText('This image could not be read.')).toBeVisible();
+});
