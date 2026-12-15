@@ -8,7 +8,7 @@ Either download `files-<version>.zip` from the [latest release](https://github.c
 
 ```sh
 sha256sum -c SHA256SUMS
-unzip files-1.0.0.zip        # creates files-1.0.0/
+unzip files-1.1.0.zip        # creates files-1.1.0/
 ```
 
 or build from source (Node 22+, pnpm 9):

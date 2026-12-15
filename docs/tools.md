@@ -2,7 +2,7 @@
 
 # Tools
 
-Files 1.0.0 has 30 tools. The same data is published as `tools.json` next to the app (see [integration](integration.md)).
+Files 1.1.0 has 30 tools. The same data is published as `tools.json` next to the app (see [integration](integration.md)).
 
 
 ## Tasks

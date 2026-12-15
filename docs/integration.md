@@ -15,7 +15,7 @@ Every build contains `tools.json`, generated from `src/registry` (the same sourc
 ```json
 {
   "name": "Files",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "routes": {
     "tool": "#/t/{id}",
     "embed": "#/t/{id}?embed=1",

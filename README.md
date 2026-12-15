@@ -50,7 +50,7 @@ Open **https://nijefila.github.io/files/**, a build of this repository served by
 To run your own copy, download the [latest release](https://github.com/NijeFila/files/releases/latest), unzip it, and serve the folder with any web server. Opening `index.html` directly from disk does not work: browsers will not run its workers from `file://`.
 
 ```sh
-unzip files-1.0.0.zip && cd files-1.0.0
+unzip files-1.1.0.zip && cd files-1.1.0
 python3 -m http.server 8080        # then open http://localhost:8080
 ```
 

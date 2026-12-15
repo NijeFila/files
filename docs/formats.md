@@ -2,7 +2,7 @@
 
 # Supported formats
 
-Files 1.0.0. A format appears here only when a tool reads or writes it. Reading a format does not mean every variant of it decodes in every browser; see [limitations](limitations.md).
+Files 1.1.0. A format appears here only when a tool reads or writes it. Reading a format does not mean every variant of it decodes in every browser; see [limitations](limitations.md).
 
 | Format | Extensions | Read by | Written by |
 | --- | --- | --- | --- |

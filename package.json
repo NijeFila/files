@@ -1,6 +1,6 @@
 {
   "name": "files",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Local-first file toolkit for the browser: PDF, images, OCR, archives, spreadsheets and website assets, processed on your own device.",
   "homepage": "https://nijefila.github.io/files/",
   "repository": {
