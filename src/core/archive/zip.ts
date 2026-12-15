@@ -14,6 +14,8 @@ export interface ArchiveEntry {
   renamed: boolean;
   dir: boolean;
   symlink: boolean;
+  /** Device, pipe, socket or other non-regular entry: listed, never extracted. */
+  special: boolean;
   encrypted: boolean;
   /** 0 stored, 8 deflate; anything else cannot be extracted here. */
   method: number;
@@ -128,7 +130,11 @@ export async function listZip(blob: Blob): Promise<ArchiveListing> {
       e += 4 + len;
     }
     const unixMode = madeBy === 3 ? external >>> 16 : 0;
-    const symlink = (unixMode & 0o170000) === 0o120000;
+    const type = unixMode & 0o170000;
+    const symlink = type === 0o120000;
+    // Pipes, sockets and device nodes (from a Unix zip of /dev, say) are not files to write.
+    const special =
+      type === 0o010000 || type === 0o020000 || type === 0o060000 || type === 0o140000;
     const dir = name.endsWith('/') || name.endsWith('\\') || (external & 0x10) !== 0;
     const safe = safeArchivePath(name);
     totalSize += dir ? 0 : size;
@@ -140,6 +146,7 @@ export async function listZip(blob: Blob): Promise<ArchiveListing> {
       renamed: safe.renamed,
       dir,
       symlink,
+      special,
       encrypted: (flags & 1) !== 0,
       method,
       compressedSize,
@@ -166,7 +173,8 @@ export async function extractZipEntry(
   budget = LIMITS.zipTotalBytes,
 ): Promise<Uint8Array> {
   if (entry.encrypted) throw new FileError('zipEncrypted');
-  if (entry.symlink) throw new FileError('unsupported', { detail: 'symlink' });
+  if (entry.symlink || entry.special)
+    throw new FileError('unsupported', { detail: entry.symlink ? 'symlink' : 'special file' });
   if (entry.method !== 0 && entry.method !== 8)
     throw new FileError('zipMethod', { method: entry.method });
   if (entry.size > budget) throw new FileError('zipBomb');

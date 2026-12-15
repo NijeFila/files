@@ -484,6 +484,11 @@ export const en = {
   'arc.folder': 'Folder',
   'arc.unsafe': 'Unsafe path, will not be extracted',
   'arc.link': 'Link, will not be extracted',
+  'arc.special': 'Device or other special file, will not be extracted',
+  'arc.savedFolder': {
+    one: '{n} file saved in the folder.',
+    other: '{n} files saved in the folder.',
+  },
   'arc.encrypted': 'Encrypted, cannot be extracted here',
   'arc.method': 'Compression method {method} is not supported',
   'arc.program': 'Program file: open only if you trust the source',

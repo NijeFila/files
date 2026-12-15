@@ -14,14 +14,24 @@ export function downloadBlob(blob: Blob, name: string): void {
 }
 
 /**
- * Writes files into a folder the user picks (Chromium's File System Access API). Paths are the
- * already-sanitised relative paths from the archive code; folders are created as needed.
+ * Asks for a folder to write into (Chromium's File System Access API). Call it straight from the
+ * click handler, before any slow work: browsers show the picker only during a user gesture.
  */
-export async function saveToDirectory(files: { path: string; data: Blob }[]): Promise<number> {
-  const picker = (
-    window as unknown as { showDirectoryPicker(o: object): Promise<FileSystemDirectoryHandle> }
-  ).showDirectoryPicker;
-  const root = await picker({ mode: 'readwrite' });
+export function pickDirectory(): Promise<FileSystemDirectoryHandle> {
+  const w = window as unknown as {
+    showDirectoryPicker(o: object): Promise<FileSystemDirectoryHandle>;
+  };
+  return w.showDirectoryPicker({ mode: 'readwrite' });
+}
+
+/**
+ * Writes files into a picked folder. Paths are the already-sanitised relative paths from the
+ * archive code; folders are created as needed.
+ */
+export async function writeToDirectory(
+  root: FileSystemDirectoryHandle,
+  files: { path: string; data: Blob }[],
+): Promise<number> {
   let written = 0;
   for (const f of files) {
     const parts = f.path.split('/').filter((p) => p && p !== '.' && p !== '..');

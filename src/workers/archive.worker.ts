@@ -1,3 +1,4 @@
+import { safeArchivePath } from '../core/archive/paths';
 import { gunzip, gzipHeader, listTar } from '../core/archive/tar';
 import {
   createZip,
@@ -47,13 +48,16 @@ async function open(key: string, file: Blob, kind: Kind, name: string): Promise<
       const head = new Uint8Array(await file.slice(0, 1024).arrayBuffer());
       const stored = gzipHeader(head);
       const inner = stored.name || name.replace(/\.gz$/i, '') || 'file';
+      // The stored name is whatever the writer put there; it gets the same checks as archive paths.
+      const safe = safeArchivePath(inner.split(/[\\/]/).pop() ?? '');
       const entry: ArchiveEntry = {
         index: 0,
         name: inner,
-        path: inner.replace(/[\\/]/g, '_'),
-        renamed: false,
+        path: safe.path ?? 'file',
+        renamed: safe.renamed || safe.path === null,
         dir: false,
         symlink: false,
+        special: false,
         encrypted: false,
         method: 8,
         compressedSize: file.size,
@@ -97,7 +101,7 @@ serve({
     for (const [i, index] of indices.entries()) {
       ctx.progress({ done: i, total: indices.length });
       const e = a.listing.entries[index];
-      if (!e || e.dir || e.symlink || !e.path || e.encrypted) continue;
+      if (!e || e.dir || e.symlink || e.special || !e.path || e.encrypted) continue;
       let bytes: Uint8Array;
       if (a.single) bytes = a.single.slice();
       else if (a.tar) bytes = a.tar.slice(e.offset, e.offset + e.size);

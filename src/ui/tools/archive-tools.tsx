@@ -5,7 +5,7 @@ import { toFileError, type FileError } from '../../core/errors';
 import { LIMITS } from '../../core/limits';
 import { locale, t } from '../../i18n';
 import { canPickDirectory } from '../../runtime/capabilities';
-import { downloadBlob, saveToDirectory } from '../../runtime/download';
+import { downloadBlob, pickDirectory, writeToDirectory } from '../../runtime/download';
 import { call, kill } from '../../runtime/pool';
 import type { ToolDef } from '../../registry/tools';
 import {
@@ -163,7 +163,7 @@ export function ArchiveOpen({ initial }: Props) {
   const [listing, setListing] = useState<ArchiveListing | null>(null);
   const [error, setError] = useState<FileError | null>(null);
   const [selected, setSelected] = useState<Set<number>>(new Set());
-  const job = useJob<Output[]>();
+  const job = useJob<{ outputs: Output[]; saved?: number }>();
   const kind = item?.info.format as Kind | undefined;
   useEffect(() => {
     setListing(null);
@@ -182,10 +182,18 @@ export function ArchiveOpen({ initial }: Props) {
   const extractable = useMemo(
     () =>
       listing?.entries.filter(
-        (e) => !e.dir && !e.symlink && e.path && !e.encrypted && (e.method === 0 || e.method === 8),
+        (e) =>
+          !e.dir &&
+          !e.symlink &&
+          !e.special &&
+          e.path &&
+          !e.encrypted &&
+          (e.method === 0 || e.method === 8),
       ) ?? [],
     [listing],
   );
+  // Looked up once per row; an archive can list tens of thousands of entries.
+  const canExtract = useMemo(() => new Set(extractable.map((e) => e.index)), [extractable]);
   const extract = async (signal: AbortSignal) => {
     const out = await call<{ path: string; bytes: Uint8Array; modified: number | null }[]>(
       'archive',
@@ -205,40 +213,54 @@ export function ArchiveOpen({ initial }: Props) {
     job.run(async ({ signal }) => {
       const list = await extract(signal);
       const taken = new Set<string>();
-      return list.map((f) => ({
-        name: uniqueName(f.path.split('/').pop()!, taken),
-        blob: f.data,
-        detail: f.path,
-      }));
+      return {
+        outputs: list.map((f) => ({
+          name: uniqueName(f.path.split('/').pop()!, taken),
+          blob: f.data,
+          detail: f.path,
+        })),
+      };
     });
-  const toFolder = () =>
-    job.run(async ({ signal }) => {
-      await saveToDirectory(await extract(signal));
-      return [];
-    });
+  const toFolder = async () => {
+    // The folder is chosen first: after a long extraction the click no longer counts as the
+    // user gesture the picker requires.
+    let root: FileSystemDirectoryHandle;
+    try {
+      root = await pickDirectory();
+    } catch (e) {
+      if ((e as Error)?.name !== 'AbortError') void job.run(() => Promise.reject(e));
+      return;
+    }
+    void job.run(async ({ signal }) => ({
+      outputs: [],
+      saved: await writeToDirectory(root, await extract(signal)),
+    }));
+  };
   const toZip = () =>
     job.run(async ({ signal }) => {
       const list = await extract(signal);
       const zip = await call<Blob>('archive', 'create', { files: list, level: 6 }, { signal });
       downloadBlob(zip, `${baseName(item!.file.name)}-selection.zip`);
-      return [];
+      return { outputs: [] };
     });
   const flag = (e: ArchiveListing['entries'][number]) =>
     e.unsafe
       ? t('arc.unsafe')
       : e.symlink
         ? t('arc.link')
-        : e.encrypted
-          ? t('arc.encrypted')
-          : e.method !== 0 && e.method !== 8
-            ? t('arc.method', { method: e.method })
-            : e.suspicious
-              ? t('arc.suspicious')
-              : e.executable
-                ? t('arc.program')
-                : e.renamed
-                  ? t('arc.renamed')
-                  : '';
+        : e.special
+          ? t('arc.special')
+          : e.encrypted
+            ? t('arc.encrypted')
+            : e.method !== 0 && e.method !== 8
+              ? t('arc.method', { method: e.method })
+              : e.suspicious
+                ? t('arc.suspicious')
+                : e.executable
+                  ? t('arc.program')
+                  : e.renamed
+                    ? t('arc.renamed')
+                    : '';
   return (
     <>
       <Workspace
@@ -292,7 +314,7 @@ export function ArchiveOpen({ initial }: Props) {
                     </thead>
                     <tbody>
                       {listing.entries.map((e) => {
-                        const can = extractable.includes(e);
+                        const can = canExtract.has(e.index);
                         const note = flag(e);
                         return (
                           <tr
@@ -372,8 +394,13 @@ export function ArchiveOpen({ initial }: Props) {
           </>
         }
       />
-      {job.state.status === 'done' && job.state.result.length > 0 && (
-        <Outputs outputs={job.state.result} />
+      {job.state.status === 'done' && job.state.result.outputs.length > 0 && (
+        <Outputs outputs={job.state.result.outputs} />
+      )}
+      {job.state.status === 'done' && job.state.result.saved !== undefined && (
+        <p class="ok" role="status">
+          {t('arc.savedFolder', { n: job.state.result.saved })}
+        </p>
       )}
     </>
   );

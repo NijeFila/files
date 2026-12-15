@@ -106,6 +106,48 @@ describe('TAR and GZIP', () => {
     expect(tar.entries.find((e) => e.name === 'folder/link')?.symlink).toBe(true);
     expect(tar.entries.find((e) => e.name === '../escape.txt')?.path).toBeNull();
   });
+  it('lists GNU long links and special files without offering them as files', () => {
+    const enc = new TextEncoder();
+    const header = (name: string, type: string, size: number, link = '') => {
+      const h = new Uint8Array(512);
+      const put = (s: string, at: number) => h.set(enc.encode(s), at);
+      put(name, 0);
+      put('0000644\0', 100);
+      put(`${size.toString(8).padStart(11, '0')}\0`, 124);
+      put('00000000000\0', 136);
+      put('        ', 148);
+      put(type, 156);
+      put(link, 157);
+      put('ustar\x0000', 257);
+      const sum = h.reduce((n, b) => n + b, 0);
+      put(`${sum.toString(8).padStart(6, '0')}\0 `, 148);
+      return h;
+    };
+    const block = (text: string) => {
+      const b = new Uint8Array(Math.ceil(text.length / 512) * 512);
+      b.set(enc.encode(text));
+      return b;
+    };
+    const target = `${'deep/'.repeat(30)}target.txt`;
+    const parts = [
+      header('././@LongLink', 'K', target.length + 1),
+      block(`${target}\0`),
+      header('shortcut', '2', 0, target.slice(0, 100)),
+      header('pipe', '6', 0),
+      header('a.txt', '0', 3),
+      block('hi\n'),
+      new Uint8Array(1024),
+    ];
+    const tar = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+    parts.reduce((at, p) => (tar.set(p, at), at + p.length), 0);
+    const list = listTar(tar);
+    expect(list.entries.map((e) => e.name)).toEqual(['shortcut', 'pipe', 'a.txt']);
+    expect(list.entries[0]).toMatchObject({ symlink: true, special: false });
+    expect(list.entries[1]).toMatchObject({ symlink: false, special: true, size: 0 });
+    expect(list.entries[2]).toMatchObject({ special: false, size: 3 });
+    expect(new TextDecoder().decode(list.data(list.entries[2]!))).toBe('hi\n');
+    expect(list.totalSize).toBe(3);
+  });
   it('gunzips tar.gz and plain gzip, keeping the stored name', async () => {
     const tar = listTar(await gunzip(fx('sample.tar.gz')));
     expect(tar.entries.length).toBe(5);

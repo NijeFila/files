@@ -512,6 +512,12 @@ export const sr: Record<MessageKey, Message> = {
   'arc.folder': 'Folder',
   'arc.unsafe': 'Nebezbedna putanja, neće biti raspakovano',
   'arc.link': 'Prečica, neće biti raspakovana',
+  'arc.special': 'Uređaj ili drugi poseban fajl, neće biti raspakovan',
+  'arc.savedFolder': {
+    one: '{n} fajl je sačuvan u folderu.',
+    few: '{n} fajla su sačuvana u folderu.',
+    other: '{n} fajlova je sačuvano u folderu.',
+  },
   'arc.encrypted': 'Šifrovano, ovde ne može da se raspakuje',
   'arc.method': 'Metod kompresije {method} nije podržan',
   'arc.program': 'Program: otvorite samo ako verujete izvoru',

@@ -115,18 +115,23 @@ export function listTar(
     if (dataStart + size > tar.length) throw new FileError('zipDamaged');
     if (type === 'L') {
       longName = str(tar, dataStart, size);
+    } else if (type === 'K') {
+      // GNU long link target, for the link entry that follows; links are never extracted.
     } else if (type === 'x') {
       pax = paxRecords(tar.subarray(dataStart, dataStart + size));
-    } else if (type === 'g') {
-      // Global pax header: nothing per-entry to keep.
+    } else if (type === 'g' || type === 'V') {
+      // Global pax header or volume label: nothing per-entry to keep.
     } else {
       const prefix = str(h, 345, 155);
       const base = str(h, 0, 100);
       const name = pax.path ?? longName ?? (prefix ? `${prefix}/${base}` : base);
       const realSize = pax.size ? Number(pax.size) : size;
       const safe = safeArchivePath(name);
-      const dir = type === '5';
+      // 'D' is a GNU directory with a listing as its data.
+      const dir = type === '5' || type === 'D';
       const link = type === '1' || type === '2';
+      // Anything but a regular file ('0', '7'): devices, pipes, sparse and multi-volume parts.
+      const special = !dir && !link && type !== '0' && type !== '7';
       if (entries.length >= LIMITS.zipEntries)
         throw new FileError('tooManyFiles', { count: entries.length, limit: LIMITS.zipEntries });
       entries.push({
@@ -137,17 +142,18 @@ export function listTar(
         renamed: safe.renamed,
         dir,
         symlink: link,
+        special,
         encrypted: false,
         method: 0,
         compressedSize: realSize,
-        size: dir || link ? 0 : realSize,
+        size: dir || link || special ? 0 : realSize,
         crc: 0,
         offset: dataStart,
         modified: octal(h, 136, 12) * 1000 || null,
         executable: !dir && isExecutableName(name),
         suspicious: false,
       });
-      if (!dir && !link) totalSize += realSize;
+      if (!dir && !link && !special) totalSize += realSize;
       longName = null;
       pax = {};
     }
