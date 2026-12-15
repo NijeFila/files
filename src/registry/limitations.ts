@@ -78,7 +78,7 @@ export const LIMITATIONS: Record<string, string[]> = {
   ],
   'image-compress': [
     'PNG compression is lossless and saves less than WebP or AVIF.',
-    'Results are 8-bit sRGB without metadata.',
+    'Results are 8-bit sRGB without metadata. When that is not smaller, the original is offered unchanged, metadata included.',
   ],
   'image-resize': [
     'Images are not enlarged unless allowed.',
