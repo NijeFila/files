@@ -133,7 +133,11 @@ export default function PdfPagesTool({ tool, initial }: { tool: ToolDef; initial
           );
         }
         if (splitMode === 'ranges') {
-          groups = ranges.split(',').map((r) => parsePageRanges(r, check.pages));
+          // One part per comma-separated range; a trailing comma is not an empty part.
+          groups = ranges
+            .split(/[,;]/)
+            .filter((r) => r.trim())
+            .map((r) => parsePageRanges(r, check.pages));
         } else {
           // A new part starts at each selected page (in document order).
           const starts = new Set(

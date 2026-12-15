@@ -19,6 +19,11 @@ describe('page ranges', () => {
     expect(parsePageRanges('-2', 5)).toEqual([0, 1]);
     expect(parsePageRanges('3-1', 5)).toEqual([2, 1, 0]);
   });
+  it('reads spaces around a dash as part of the range', () => {
+    expect(parsePageRanges('8 - 10', 12)).toEqual([7, 8, 9]);
+    expect(parsePageRanges('1 – 2, 4 -', 5)).toEqual([0, 1, 3, 4]);
+    expect(parsePageRanges('1 3  5', 5)).toEqual([0, 2, 4]);
+  });
   it('rejects pages outside the document and junk', () => {
     expect(() => parsePageRanges('0', 5)).toThrow();
     expect(() => parsePageRanges('6', 5)).toThrow();

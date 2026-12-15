@@ -11,11 +11,13 @@ export interface PageRef {
 
 /**
  * Parses "1-3, 5, 8-" style ranges (1-based, as people count pages) into 0-based indices.
- * Order and duplicates are kept: "3,1,1" means page 3, then page 1 twice.
+ * Order and duplicates are kept: "3,1,1" means page 3, then page 1 twice. Spaces around a dash
+ * belong to the range ("1 - 3" is pages 1 to 3); elsewhere they separate parts like commas.
  */
 export function parsePageRanges(text: string, pageCount: number): number[] {
   const out: number[] = [];
   const parts = text
+    .replace(/\s*([-–])\s*/g, '$1')
     .split(/[,;\s]+/)
     .map((s) => s.trim())
     .filter(Boolean);
