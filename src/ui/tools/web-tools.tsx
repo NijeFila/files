@@ -447,7 +447,14 @@ export function WebOgImage({ initial }: Props) {
   const [focus, setFocus] = useState(0.5);
   const [bg, setBg] = useState('#ffffff');
   const [format, setFormat] = useState<'jpeg' | 'png'>('jpeg');
-  const [url, setUrl] = useState('https://example.com/og-image.jpg');
+  const exampleUrl = (f: 'jpeg' | 'png') =>
+    `https://example.com/og-image.${f === 'png' ? 'png' : 'jpg'}`;
+  const [url, setUrl] = useState(exampleUrl('jpeg'));
+  // The example address follows the chosen format until someone types their own.
+  const chooseFormat = (f: 'jpeg' | 'png') => {
+    if (url === exampleUrl(format)) setUrl(exampleUrl(f));
+    setFormat(f);
+  };
   const [ack, setAck] = useState(false);
   const job = useJob<{ outputs: Output[]; html: string }>();
   const run = () =>
@@ -579,7 +586,7 @@ export function WebOgImage({ initial }: Props) {
             <Choice<'jpeg' | 'png'>
               label={t('opt.format')}
               value={format}
-              onChange={setFormat}
+              onChange={chooseFormat}
               options={[
                 { value: 'jpeg', label: 'JPEG' },
                 { value: 'png', label: 'PNG' },

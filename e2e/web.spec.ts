@@ -107,6 +107,16 @@ test('social preview image is exactly 1200 x 630', async ({ page }) => {
   expect(imageSize(out.bytes)).toEqual({ width: 1200, height: 630 });
 });
 
+test('the social preview snippet names the format that was made', async ({ page }) => {
+  await openTool(page, 'web-og-image');
+  await addFiles(page, [fx('images/orientation-1.jpg')]);
+  await page.getByText('PNG', { exact: true }).click();
+  await page.getByRole('button', { name: 'Create preview image' }).click();
+  await expect(page.locator('.snippet')).toContainText(
+    '<meta property="og:image" content="https://example.com/og-image.png">',
+  );
+});
+
 test('when the clipboard is refused, the snippet is selected for copying by hand', async ({
   page,
 }) => {
