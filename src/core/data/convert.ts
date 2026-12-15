@@ -205,13 +205,25 @@ export function readJson(bytes: Uint8Array, o: ReadOptions): ReadResult {
   return { table: { columns, rows, notes }, encoding };
 }
 
-function isoFromSerial(v: number, format: string): string {
-  const d = XLSX.SSF.parse_date_code(v);
-  const date = `${String(d.y).padStart(4, '0')}-${String(d.m).padStart(2, '0')}-${String(d.d).padStart(2, '0')}`;
-  const hasTime = /[hs]/i.test(format.replace(/"[^"]*"/g, '')) && (d.H || d.M || d.S);
-  return hasTime
-    ? `${date}T${String(d.H).padStart(2, '0')}:${String(d.M).padStart(2, '0')}:${String(Math.floor(d.S)).padStart(2, '0')}`
-    : date;
+const pad = (n: number, width = 2) => String(n).padStart(width, '0');
+
+/**
+ * ISO text for a date-formatted serial number: a date, a date and time, or only a time when the
+ * format shows no date ("h:mm"). Elapsed times ("[h]:mm") are durations, not clock times, so they
+ * keep the text Excel shows. `date1904` is the workbook's date system (older Mac files).
+ */
+function isoFromSerial(v: number, format: string, date1904: boolean, shown?: string): Cell {
+  const f = format.replace(/"[^"]*"|\\./g, '');
+  if (/\[(h+|m+|s+)\]/i.test(f)) return shown || v;
+  const bare = f.replace(/\[[^\]]*\]/g, '');
+  const d = XLSX.SSF.parse_date_code(v, { date1904 });
+  // Out of Excel's date range (negative or past 9999): Excel shows no date, so keep the number.
+  if (!d) return v;
+  const time = `${pad(d.H)}:${pad(d.M)}:${pad(Math.floor(d.S))}`;
+  const hasTime = /[hs]/i.test(bare);
+  if (hasTime && !/[yd]/i.test(bare)) return time;
+  const date = `${pad(d.y, 4)}-${pad(d.m)}-${pad(d.d)}`;
+  return hasTime && (d.H || d.M || d.S) ? `${date}T${time}` : date;
 }
 
 const has = (b: Uint8Array, sig: number[]) => sig.every((v, i) => b[i] === v);
@@ -250,6 +262,7 @@ export function readXlsx(bytes: Uint8Array, o: ReadOptions): ReadResult {
     throw new FileError('dataParse', { line: 0, column: 0, detail: msg.slice(0, 200) });
   }
   const sheets = wb.SheetNames;
+  const date1904 = Boolean(wb.Workbook?.WBProps?.date1904);
   const sheet = o.sheet && sheets.includes(o.sheet) ? o.sheet : sheets[0];
   if (!sheet) throw new FileError('dataEmpty');
   const ws = wb.Sheets[sheet]!;
@@ -272,7 +285,7 @@ export function readXlsx(bytes: Uint8Array, o: ReadOptions): ReadResult {
         const fmt = String(cell.z ?? '');
         if (o.displayed) v = cell.w ?? (cell.v === undefined ? null : String(cell.v));
         else if (cell.t === 'n' && typeof cell.v === 'number') {
-          if (fmt && XLSX.SSF.is_date(fmt)) v = isoFromSerial(cell.v, fmt);
+          if (fmt && XLSX.SSF.is_date(fmt)) v = isoFromSerial(cell.v, fmt, date1904, cell.w);
           else if (/^0{2,}$/.test(fmt)) {
             // A zero-padded number format ("000000") means the zeros are part of the value.
             v = cell.w ?? String(cell.v);
@@ -319,7 +332,13 @@ export function writeData(
       escapeFormulae: false,
     });
     const body = new TextEncoder().encode(text + '\r\n');
-    const bytes = o.bom && format === 'csv' ? new Uint8Array([0xef, 0xbb, 0xbf, ...body]) : body;
+    let bytes = body;
+    if (o.bom && format === 'csv') {
+      // Copied with set(): spreading a large file into an array literal costs gigabytes.
+      bytes = new Uint8Array(body.length + 3);
+      bytes.set([0xef, 0xbb, 0xbf]);
+      bytes.set(body, 3);
+    }
     return {
       bytes,
       mime: format === 'csv' ? 'text/csv' : 'text/tab-separated-values',

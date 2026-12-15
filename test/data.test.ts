@@ -130,6 +130,27 @@ describe('XLSX', () => {
       readData('xlsx', fx('customers.xlsx'), { headerRow: true, sheet: 'Drugi list' }).table.rows,
     ).toEqual([[1, 2]]);
   });
+  it('reads times, durations and 1904-based dates as Excel shows them', () => {
+    const cell = (v: number, z: string) => ({ t: 'n' as const, v, z });
+    const book = (date1904: boolean) => {
+      const ws: XLSX.WorkSheet = {
+        '!ref': 'A1:E1',
+        A1: cell(0.5, 'h:mm'),
+        B1: cell(1.5, '[h]:mm:ss'),
+        C1: cell(45000, 'yyyy-mm-dd'),
+        D1: cell(45000.75, 'dd.mm.yyyy hh:mm'),
+        E1: cell(-3, 'yyyy-mm-dd'),
+      };
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'T');
+      wb.Workbook = { ...wb.Workbook, WBProps: { date1904 } };
+      return new Uint8Array(XLSX.write(wb, { type: 'array', bookType: 'xlsx' }) as ArrayBuffer);
+    };
+    const row = (date1904: boolean) =>
+      readData('xlsx', book(date1904), { headerRow: false }).table.rows[0];
+    expect(row(false)).toEqual(['12:00:00', '36:00:00', '2023-03-15', '2023-03-15T18:00:00', -3]);
+    expect(row(true)!.slice(2, 4)).toEqual(['2027-03-16', '2027-03-16T18:00:00']);
+  });
   it('writes typed cells; formula-looking text stays text', () => {
     const { table } = readData('csv', fx('semicolon-utf8-bom.csv'), { headerRow: true });
     const x = writeData('xlsx', table, out).bytes;
