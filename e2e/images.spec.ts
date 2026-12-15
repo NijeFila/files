@@ -61,6 +61,27 @@ test('animated images are not flattened without consent', async ({ page }) => {
   await expect(run).toBeEnabled();
 });
 
+test('PDF and website tools also ask before using one frame of an animation', async ({ page }) => {
+  for (const [tool, run, format] of [
+    ['images-to-pdf', 'Create PDF', 'PDF'],
+    ['photos-to-pdf', 'Create PDF', 'PDF'],
+    ['email-documents', 'Create PDF for email', 'PDF'],
+    ['web-images', 'Prepare image', 'AVIF, WebP, JPEG'],
+    ['web-favicon', 'Create icons', 'PNG'],
+    ['web-og-image', 'Create preview image', 'JPEG'],
+  ] as const) {
+    await openTool(page, tool);
+    await addFiles(page, [fx('images/animated.webp')]);
+    await expect(
+      page.getByText(`animated.webp is animated. ${format} keeps only the first frame.`),
+    ).toBeVisible();
+    const button = page.getByRole('button', { name: run, exact: true });
+    await expect(button).toBeDisabled();
+    await page.getByLabel('Keep only the first frame').check();
+    await expect(button).toBeEnabled();
+  }
+});
+
 test('compression reports the measured change and keeps dimensions', async ({ page }) => {
   await openTool(page, 'image-compress');
   await addFiles(page, [fx('images/big-photo.jpg')]);

@@ -35,7 +35,7 @@ import {
   type Output,
 } from '../components';
 import { Icon } from '../icons';
-import { RASTER, source, usePreview } from './image-tools';
+import { AnimatedAck, RASTER, source, usePreview } from './image-tools';
 
 type Props = { tool: ToolDef; initial: File[] };
 
@@ -85,7 +85,9 @@ export function WebImages({ initial }: Props) {
   const [quality, setQuality] = useState(70);
   const [sizes, setSizes] = useState('100vw');
   const [alt, setAlt] = useState('');
+  const [ack, setAck] = useState(false);
   const job = useJob<{ outputs: Output[]; html: string }>();
+  const needsAck = files.items.some((i) => i.info.facts.animated) && !ack;
   const toggle = <T,>(set: Set<T>, v: T, on: boolean) => {
     const n = new Set(set);
     if (on) n.add(v);
@@ -190,6 +192,15 @@ export function WebImages({ initial }: Props) {
             />
             <Rejected list={files.rejected} />
             <FileRows items={files.items} onRemove={files.remove} />
+            <AnimatedAck
+              items={files.items}
+              target={(['avif', 'webp', 'jpeg'] as const)
+                .filter((f) => formats.has(f))
+                .map((f) => (f === 'jpeg' ? 'JPEG' : f === 'webp' ? 'WebP' : 'AVIF'))
+                .join(', ')}
+              ack={ack}
+              setAck={setAck}
+            />
           </>
         }
         side={
@@ -235,7 +246,9 @@ export function WebImages({ initial }: Props) {
             {formats.has('avif') && <p class="hint">{t('img.avifNote')}</p>}
             <RunButton
               label={t('web.run', { n: Math.max(1, files.items.length) })}
-              disabled={files.items.length === 0 || widths.size === 0 || formats.size === 0}
+              disabled={
+                files.items.length === 0 || widths.size === 0 || formats.size === 0 || needsAck
+              }
               busy={job.busy}
               onClick={run}
             />
@@ -296,6 +309,7 @@ export function WebFavicon({ initial }: Props) {
   const [bg, setBg] = useState('#ffffff');
   const [transparent, setTransparent] = useState(true);
   const [padding, setPadding] = useState(0);
+  const [ack, setAck] = useState(false);
   const job = useJob<{ outputs: Output[]; html: string; zip: Output }>();
   const run = () =>
     job.run(async ({ signal }) => {
@@ -385,6 +399,7 @@ export function WebFavicon({ initial }: Props) {
             )}
             <Rejected list={files.rejected} />
             {item?.info.format === 'svg' && <Notice>{t('fav.svgNote')}</Notice>}
+            <AnimatedAck items={files.items} target="PNG" ack={ack} setAck={setAck} />
           </>
         }
         side={
@@ -414,7 +429,12 @@ export function WebFavicon({ initial }: Props) {
               format={(v) => `${v}%`}
             />
             <p class="hint">{t('fav.appleNote')}</p>
-            <RunButton label={t('fav.run')} disabled={!item} busy={job.busy} onClick={run} />
+            <RunButton
+              label={t('fav.run')}
+              disabled={!item || (item.info.facts.animated && !ack)}
+              busy={job.busy}
+              onClick={run}
+            />
             <JobStatus job={job} />
           </>
         }
@@ -445,6 +465,7 @@ export function WebOgImage({ initial }: Props) {
   const [bg, setBg] = useState('#ffffff');
   const [format, setFormat] = useState<'jpeg' | 'png'>('jpeg');
   const [url, setUrl] = useState('https://example.com/og-image.jpg');
+  const [ack, setAck] = useState(false);
   const job = useJob<{ outputs: Output[]; html: string }>();
   const run = () =>
     job.run(async ({ signal }) => {
@@ -525,6 +546,12 @@ export function WebOgImage({ initial }: Props) {
               <FileRows items={files.items} onRemove={files.remove} />
             )}
             <Rejected list={files.rejected} />
+            <AnimatedAck
+              items={files.items}
+              target={format === 'png' ? 'PNG' : 'JPEG'}
+              ack={ack}
+              setAck={setAck}
+            />
             {preview && fit === 'cover' && (
               <div
                 class="og-frame"
@@ -576,7 +603,12 @@ export function WebOgImage({ initial }: Props) {
               ]}
             />
             <TextInput label={t('og.url')} value={url} onChange={setUrl} />
-            <RunButton label={t('og.run')} disabled={!preview} busy={job.busy} onClick={run} />
+            <RunButton
+              label={t('og.run')}
+              disabled={!preview || (item?.info.facts.animated && !ack)}
+              busy={job.busy}
+              onClick={run}
+            />
             <JobStatus job={job} />
           </>
         }

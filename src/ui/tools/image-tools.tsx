@@ -128,7 +128,8 @@ function Compare({ before, after }: { before: Item; after: Output }) {
   );
 }
 
-function AnimatedAck({
+/** Warns about animated inputs and asks before only their first frame is used. */
+export function AnimatedAck({
   items,
   target,
   ack,

@@ -31,7 +31,7 @@ import {
   type Output,
 } from '../components';
 import { PageGrid, type GridPage, type ThumbLoader } from '../page-grid';
-import { RASTER, source } from './image-tools';
+import { AnimatedAck, RASTER, source } from './image-tools';
 import type { PdfCheck } from './pdf-common';
 
 type Props = { tool: ToolDef; initial: File[] };
@@ -263,8 +263,10 @@ export function ImagesToPdf({ tool, initial }: Props) {
     reduce: true,
   });
   const [cropping, setCropping] = useState<string | null>(null);
+  const [ack, setAck] = useState(false);
   const job = useJob<Output[]>();
   const kept = pages.filter((p) => !p.removed);
+  const needsAck = files.items.some((i) => i.info.facts.animated) && !ack;
   const run = () =>
     job.run(async ({ signal, progress }) => {
       const list = kept.map((p) => ({ s: sourceOf(p)!, rotate: p.rotate }));
@@ -295,6 +297,7 @@ export function ImagesToPdf({ tool, initial }: Props) {
               label={files.items.length ? t('picker.add') : undefined}
             />
             <Rejected list={files.rejected} />
+            <AnimatedAck items={files.items} target="PDF" ack={ack} setAck={setAck} />
             {pages.length > 0 && (
               <PageGrid
                 pages={pages}
@@ -327,7 +330,7 @@ export function ImagesToPdf({ tool, initial }: Props) {
             <LayoutFields v={layout} set={setLayout} />
             <RunButton
               label={t('img2pdf.run')}
-              disabled={kept.length === 0}
+              disabled={kept.length === 0 || needsAck}
               busy={job.busy}
               onClick={run}
             />
@@ -474,8 +477,10 @@ export function EmailDocuments({ initial }: Props) {
   });
   const [mode, setMode] = useState<CompressMode | 'none'>('balanced');
   const [target, setTarget] = useState<number>(10);
+  const [ack, setAck] = useState(false);
   const job = useJob<{ outputs: Output[]; over: boolean }>();
   const kept = pages.filter((p) => !p.removed);
+  const needsAck = files.items.some((i) => i.info.facts.animated) && !ack;
   const hasImages = sources.some((s) => s.kind === 'image');
   const run = () =>
     job.run(async ({ signal, progress }) => {
@@ -550,6 +555,7 @@ export function EmailDocuments({ initial }: Props) {
               label={files.items.length ? t('picker.add') : undefined}
             />
             <Rejected list={files.rejected} />
+            <AnimatedAck items={files.items} target="PDF" ack={ack} setAck={setAck} />
             {errors.map((s) => (
               <div key={s.item.id}>
                 <strong>{s.item.file.name}</strong>
@@ -618,7 +624,7 @@ export function EmailDocuments({ initial }: Props) {
             )}
             <RunButton
               label={t('email.run')}
-              disabled={kept.length === 0}
+              disabled={kept.length === 0 || needsAck}
               busy={job.busy}
               onClick={run}
             />

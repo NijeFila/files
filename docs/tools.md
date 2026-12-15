@@ -29,6 +29,7 @@ Limitations:
 - Lossy modes re-encode embedded photos as JPEG. Text and vector drawings are never turned into images.
 - The size target is checked after processing; when it is missed, the tool says so instead of degrading the file further.
 - Password-protected PDFs have to be unlocked first.
+- Animated images contribute their first frame, after confirmation.
 
 ### Photos to document {#photos-to-pdf}
 
@@ -49,6 +50,7 @@ Limitations:
 
 - Crop is rectangular: no perspective correction, deskewing or shadow removal.
 - The PDF contains pictures of the pages, not searchable text. Use text recognition for the text.
+- Animated images contribute their first frame, after confirmation.
 
 ## PDF
 
@@ -551,7 +553,7 @@ Standard widths in AVIF, WebP and JPEG, with ready HTML.
 Limitations:
 
 - Images are never enlarged.
-- Animated images keep only the first frame.
+- Animated images keep only the first frame, after confirmation.
 
 ### Favicon and app icons {#web-favicon}
 
@@ -571,6 +573,7 @@ favicon.ico, Apple touch icon, PWA icons and a manifest from one image.
 Limitations:
 
 - SVG files are drawn without scripts or external resources; anything that needs them is lost.
+- Animated images give still icons from the first frame, after confirmation.
 
 ### Social preview image {#web-og-image}
 
@@ -590,6 +593,7 @@ A 1200 × 630 image for links shared on social networks and in chats.
 Limitations:
 
 - The HTML needs the absolute address where you will publish the image.
+- Animated images give a still image from the first frame, after confirmation.
 
 ## Audio and video
 

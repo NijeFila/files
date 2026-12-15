@@ -8,10 +8,12 @@ export const LIMITATIONS: Record<string, string[]> = {
     'Lossy modes re-encode embedded photos as JPEG. Text and vector drawings are never turned into images.',
     'The size target is checked after processing; when it is missed, the tool says so instead of degrading the file further.',
     'Password-protected PDFs have to be unlocked first.',
+    'Animated images contribute their first frame, after confirmation.',
   ],
   'photos-to-pdf': [
     'Crop is rectangular: no perspective correction, deskewing or shadow removal.',
     'The PDF contains pictures of the pages, not searchable text. Use text recognition for the text.',
+    'Animated images contribute their first frame, after confirmation.',
   ],
   'pdf-merge': [
     'Bookmarks and document properties come from the first file.',
@@ -103,11 +105,18 @@ export const LIMITATIONS: Record<string, string[]> = {
     'Formatting, charts, macros and comments are lost. CSV and JSON hold one sheet.',
     'Password-protected XLSX and legacy XLS files are not supported.',
   ],
-  'web-images': ['Images are never enlarged.', 'Animated images keep only the first frame.'],
+  'web-images': [
+    'Images are never enlarged.',
+    'Animated images keep only the first frame, after confirmation.',
+  ],
   'web-favicon': [
     'SVG files are drawn without scripts or external resources; anything that needs them is lost.',
+    'Animated images give still icons from the first frame, after confirmation.',
   ],
-  'web-og-image': ['The HTML needs the absolute address where you will publish the image.'],
+  'web-og-image': [
+    'The HTML needs the absolute address where you will publish the image.',
+    'Animated images give a still image from the first frame, after confirmation.',
+  ],
   'audio-convert': [
     'Available output formats depend on the browser: MP3 and FLAC encoders are bundled, Opus uses the browser encoder, AAC uses the browser encoder or a bundled one.',
     'DRM-protected files cannot be read.',
