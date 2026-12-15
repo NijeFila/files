@@ -206,6 +206,23 @@ export function ImageBatch({ tool, initial }: Props) {
           { src: source(it), edit: {}, size, enc, background },
           { signal },
         );
+        const { width, height } = it.info.facts;
+        const samePicture =
+          fmt === it.info.format &&
+          !r.downscaled &&
+          width &&
+          r.width * r.height === width * height!;
+        if (mode === 'compress' && samePicture && r.bytes.length >= it.file.size) {
+          // Compressing is meant to make the file smaller; a larger result is no use to anyone.
+          outputs.push({
+            name: uniqueName(it.file.name, taken),
+            blob: it.file,
+            before: it.file.size,
+            detail: `${r.width} × ${r.height}`,
+            note: t('result.keptOriginal'),
+          });
+          continue;
+        }
         outputs.push({
           name: uniqueName(`${baseName(it.file.name)}.${r.ext}`, taken),
           blob: blobOf(r.bytes, r.mime),

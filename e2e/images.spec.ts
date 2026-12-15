@@ -82,6 +82,26 @@ test('PDF and website tools also ask before using one frame of an animation', as
   }
 });
 
+test('compression offers the original when the result would be larger', async ({ page }) => {
+  // First a heavily compressed photo...
+  await openTool(page, 'image-compress');
+  await addFiles(page, [fx('images/photo-metadata.jpg')]);
+  await page.getByRole('slider', { name: 'Quality' }).fill('10');
+  const small = await runAndDownload(page, page.getByRole('button', { name: 'Compress' }));
+  // ...which at a higher quality would only grow.
+  await openTool(page, 'image-compress');
+  await page
+    .locator('.work input[type=file]')
+    .first()
+    .setInputFiles({ name: 'small.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(small.bytes) });
+  await page.getByRole('slider', { name: 'Quality' }).fill('95');
+  const out = await runAndDownload(page, page.getByRole('button', { name: 'Compress' }));
+  await expect(
+    page.getByText('The result was not smaller, so the original is offered unchanged.'),
+  ).toBeVisible();
+  expect(Buffer.from(out.bytes).equals(Buffer.from(small.bytes))).toBe(true);
+});
+
 test('a list of several files can be emptied at once', async ({ page }) => {
   await openTool(page, 'image-convert');
   await addFiles(page, [fx('images/orientation-1.jpg'), fx('images/transparent.png')]);
