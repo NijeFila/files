@@ -4,7 +4,13 @@ import { FileError } from '../../core/errors';
 import type { FormatId } from '../../core/formats';
 import { LIMITS } from '../../core/limits';
 import { parsePageRanges } from '../../core/pdf/ranges';
-import { OCR_LANGS, OCR_MODEL_BYTES, startOcr, type OcrLang } from '../../engines/ocr';
+import {
+  OCR_LANGS,
+  OCR_MODEL_BYTES,
+  startOcr,
+  type OcrLang,
+  type OcrSession,
+} from '../../engines/ocr';
 import { t } from '../../i18n';
 import { downloadBlob } from '../../runtime/download';
 import { call } from '../../runtime/pool';
@@ -52,10 +58,9 @@ export default function Ocr({ initial }: Props) {
   const modelBytes = [...langs].reduce((n, l) => n + OCR_MODEL_BYTES[l], 0);
   const run = () =>
     job.run(async ({ signal, progress }) => {
-      progress({ done: 0, total: 1, label: 'progress.ocrLoad' });
-      const session = await startOcr([...langs], () => undefined);
       // Terminating the Tesseract worker is the only way to stop a recognition in progress.
-      const stop = () => void session.terminate();
+      let session: OcrSession | null = null;
+      const stop = () => void session?.terminate();
       signal.addEventListener('abort', stop, { once: true });
       const docs: { loadingTask: { destroy(): Promise<void> } }[] = [];
       try {
@@ -105,6 +110,10 @@ export default function Ocr({ initial }: Props) {
         }
         if (work.length > LIMITS.ocrPages)
           throw new FileError('tooManyFiles', { count: work.length, limit: LIMITS.ocrPages });
+        // The language data is loaded only once the page ranges and files have checked out.
+        progress({ done: 0, total: 1, label: 'progress.ocrLoad' });
+        session = await startOcr([...langs], () => undefined);
+        if (signal.aborted) throw new FileError('cancelled');
         const parts: string[] = [];
         let confSum = 0;
         for (const [i, w] of work.entries()) {
@@ -129,7 +138,7 @@ export default function Ocr({ initial }: Props) {
         return out;
       } finally {
         signal.removeEventListener('abort', stop);
-        await session.terminate().catch(() => undefined);
+        await session?.terminate().catch(() => undefined);
         await Promise.all(docs.map((d) => d.loadingTask.destroy()));
       }
     });
