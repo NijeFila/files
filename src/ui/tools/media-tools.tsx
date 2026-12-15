@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import { baseName, uniqueName } from '../../core/bytes';
+import { baseName, formatDuration, uniqueName } from '../../core/bytes';
 import { toFileError, type FileError } from '../../core/errors';
 import type { FormatId } from '../../core/formats';
 import { t } from '../../i18n';
@@ -61,12 +61,6 @@ const LABEL: Record<MediaTarget, string> = {
   webm: 'WebM (VP9 + Opus)',
 };
 
-function duration(s: number): string {
-  const m = Math.floor(s / 60);
-  const sec = Math.round(s % 60);
-  return `${m}:${String(sec).padStart(2, '0')}`;
-}
-
 function useMedia(items: ReturnType<typeof useFiles>['items']) {
   const [caps, setCaps] = useState<Caps | null>(null);
   const [probes, setProbes] = useState<Record<string, Probe | FileError>>({});
@@ -94,7 +88,7 @@ function ProbeFacts({ p, name }: { p?: Probe | FileError; name: string }) {
     (p.audio && !p.audio.decodable && p.audio) || (p.video && !p.video.decodable && p.video);
   return (
     <span class="facts num">
-      <span>{t('media.duration', { time: duration(p.duration) })}</span>
+      <span>{t('media.duration', { time: formatDuration(p.duration) })}</span>
       {p.video && <span>{`${p.video.codec ?? '?'} ${p.video.width} × ${p.video.height}`}</span>}
       {p.audio && <span>{`${p.audio.codec ?? '?'} ${p.audio.sampleRate / 1000} kHz`}</span>}
       {bad && (

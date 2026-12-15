@@ -12,6 +12,16 @@ export function formatBytes(n: number, locale = 'en'): string {
   return `${v.toLocaleString(locale, { maximumFractionDigits: digits, minimumFractionDigits: 0 })} ${units[u]}`;
 }
 
+/** "m:ss", or "h:mm:ss" from an hour up; rounded to whole seconds first, so never "0:60". */
+export function formatDuration(seconds: number): string {
+  if (!Number.isFinite(seconds) || seconds < 0) return '—';
+  const total = Math.round(seconds);
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = String(total % 60).padStart(2, '0');
+  return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
+}
+
 /** Signed change from `before` to `after` in percent; negative means smaller. */
 export function percentChange(before: number, after: number): number {
   if (before <= 0) return 0;
