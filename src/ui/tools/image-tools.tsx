@@ -236,7 +236,7 @@ export function ImageBatch({ tool, initial }: Props) {
               label={items.length ? t('picker.add') : undefined}
             />
             <Rejected list={files.rejected} />
-            <FileRows items={items} onRemove={files.remove} />
+            <FileRows items={items} onRemove={files.remove} onClear={files.clear} />
             <AnimatedAck
               items={items}
               target={[...formats].map((f) => LABEL[f]).join(', ')}
@@ -848,6 +848,7 @@ export function ImageMetadata({ initial }: Props) {
             <FileRows
               items={files.items}
               onRemove={files.remove}
+              onClear={files.clear}
               extra={(it) => {
                 const m = meta[it.id];
                 return (

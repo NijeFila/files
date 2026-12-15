@@ -162,6 +162,7 @@ export function PdfMerge({ initial }: Props) {
               items={files.items}
               onRemove={files.remove}
               onMove={files.move}
+              onClear={files.clear}
               extra={(it) => {
                 const c = checks[it.id];
                 if (!c) return <span class="hint">{t('job.working')}</span>;

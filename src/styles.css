@@ -765,6 +765,16 @@ details.more[open] summary {
   background: var(--surface);
 }
 
+.rows-head {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 0.75rem;
+}
+
+.rows-head + .rows {
+  margin-top: 0.5rem;
+}
+
 .row {
   display: flex;
   align-items: flex-start;

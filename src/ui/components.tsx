@@ -212,55 +212,71 @@ export function FileRows(props: {
   items: Item[];
   onRemove: (id: string) => void;
   onMove?: (id: string, d: number) => void;
+  /** Offers "Remove all" once there are several files. */
+  onClear?: () => void;
   extra?: (it: Item) => ComponentChildren;
 }) {
   if (props.items.length === 0) return null;
   return (
-    <ul class="rows" aria-live="polite">
-      {props.items.map((it, i) => (
-        <li key={it.id} class="row">
-          <div class="row-main">
-            <span class="name" title={it.path}>
-              {it.path}
-            </span>
-            <FileFacts item={it} />
-            {props.extra?.(it)}
-          </div>
-          <div class="row-actions">
-            {props.onMove && (
-              <>
-                <button
-                  type="button"
-                  class="icon-btn"
-                  disabled={i === 0}
-                  onClick={() => props.onMove!(it.id, -1)}
-                  aria-label={t('file.up', { name: it.file.name })}
-                >
-                  <Icon name="up" />
-                </button>
-                <button
-                  type="button"
-                  class="icon-btn"
-                  disabled={i === props.items.length - 1}
-                  onClick={() => props.onMove!(it.id, 1)}
-                  aria-label={t('file.down', { name: it.file.name })}
-                >
-                  <Icon name="down" />
-                </button>
-              </>
-            )}
-            <button
-              type="button"
-              class="icon-btn"
-              onClick={() => props.onRemove(it.id)}
-              aria-label={t('file.remove', { name: it.file.name })}
-            >
-              <Icon name="x" />
-            </button>
-          </div>
-        </li>
-      ))}
-    </ul>
+    <>
+      {props.onClear && props.items.length > 1 && <ClearAll onClear={props.onClear} />}
+      <ul class="rows" aria-live="polite">
+        {props.items.map((it, i) => (
+          <li key={it.id} class="row">
+            <div class="row-main">
+              <span class="name" title={it.path}>
+                {it.path}
+              </span>
+              <FileFacts item={it} />
+              {props.extra?.(it)}
+            </div>
+            <div class="row-actions">
+              {props.onMove && (
+                <>
+                  <button
+                    type="button"
+                    class="icon-btn"
+                    disabled={i === 0}
+                    onClick={() => props.onMove!(it.id, -1)}
+                    aria-label={t('file.up', { name: it.file.name })}
+                  >
+                    <Icon name="up" />
+                  </button>
+                  <button
+                    type="button"
+                    class="icon-btn"
+                    disabled={i === props.items.length - 1}
+                    onClick={() => props.onMove!(it.id, 1)}
+                    aria-label={t('file.down', { name: it.file.name })}
+                  >
+                    <Icon name="down" />
+                  </button>
+                </>
+              )}
+              <button
+                type="button"
+                class="icon-btn"
+                onClick={() => props.onRemove(it.id)}
+                aria-label={t('file.remove', { name: it.file.name })}
+              >
+                <Icon name="x" />
+              </button>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+export function ClearAll({ onClear }: { onClear: () => void }) {
+  return (
+    <div class="rows-head">
+      <button type="button" class="btn small" onClick={onClear}>
+        <Icon name="trash" size={16} />
+        {t('file.clear')}
+      </button>
+    </div>
   );
 }
 

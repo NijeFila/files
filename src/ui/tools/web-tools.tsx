@@ -191,7 +191,7 @@ export function WebImages({ initial }: Props) {
               label={files.items.length ? t('picker.add') : undefined}
             />
             <Rejected list={files.rejected} />
-            <FileRows items={files.items} onRemove={files.remove} />
+            <FileRows items={files.items} onRemove={files.remove} onClear={files.clear} />
             <AnimatedAck
               items={files.items}
               target={(['avif', 'webp', 'jpeg'] as const)

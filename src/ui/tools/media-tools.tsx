@@ -157,6 +157,7 @@ export function AudioConvert({ initial }: Props) {
             <FileRows
               items={files.items}
               onRemove={files.remove}
+              onClear={files.clear}
               extra={(it) => <ProbeFacts p={probes[it.id]} name={it.file.name} />}
             />
           </>

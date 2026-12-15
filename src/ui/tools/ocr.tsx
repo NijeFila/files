@@ -156,7 +156,12 @@ export default function Ocr({ initial }: Props) {
               label={files.items.length ? t('picker.add') : undefined}
             />
             <Rejected list={files.rejected} />
-            <FileRows items={files.items} onRemove={files.remove} onMove={files.move} />
+            <FileRows
+              items={files.items}
+              onRemove={files.remove}
+              onClear={files.clear}
+              onMove={files.move}
+            />
             <Notice>{t('ocr.note')}</Notice>
           </>
         }

@@ -82,6 +82,15 @@ test('PDF and website tools also ask before using one frame of an animation', as
   }
 });
 
+test('a list of several files can be emptied at once', async ({ page }) => {
+  await openTool(page, 'image-convert');
+  await addFiles(page, [fx('images/orientation-1.jpg'), fx('images/transparent.png')]);
+  await expect(page.locator('.work .row')).toHaveCount(2);
+  await page.getByRole('button', { name: 'Remove all' }).click();
+  await expect(page.locator('.work .row')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Choose files' })).toBeVisible();
+});
+
 test('compression reports the measured change and keeps dimensions', async ({ page }) => {
   await openTool(page, 'image-compress');
   await addFiles(page, [fx('images/big-photo.jpg')]);
