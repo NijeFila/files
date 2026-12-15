@@ -146,7 +146,8 @@ export function sniffBytes(b: Uint8Array, name = ''): FormatId | null {
   if (ascii(b, 0, 2) === 'BM' && b.length > 26 && b[14]! >= 12) return 'bmp';
   if (startsWith(b, [0x49, 0x49, 0x2a, 0x00]) || startsWith(b, [0x4d, 0x4d, 0x00, 0x2a]))
     return 'tiff';
-  if (startsWith(b, [0x00, 0x00, 0x01, 0x00]) && b.length > 6 && b[4]! > 0) return 'ico';
+  if (startsWith(b, [0x00, 0x00, 0x01, 0x00]) && b.length > 6 && (b[4]! | (b[5]! << 8)) > 0)
+    return 'ico';
   if (ascii(b, 0, 2) === 'MZ') return 'exe';
   if (startsWith(b, [0x7f, 0x45, 0x4c, 0x46])) return 'elf';
   if (isProbablyText(b)) return sniffText(b, ext);

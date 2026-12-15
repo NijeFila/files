@@ -3,7 +3,7 @@ import ExifReader from 'exifreader';
 import { describe, expect, it } from 'vitest';
 import { summarizeMetadata } from '../src/core/image/metadata';
 import { readOrientation, stripMetadata, type StripOptions } from '../src/core/image/strip';
-import { inspectFile } from '../src/core/inspect/sniff';
+import { inspectFile, sniffBytes } from '../src/core/inspect/sniff';
 
 const fx = (p: string) =>
   new Uint8Array(readFileSync(new URL(`../fixtures/images/${p}`, import.meta.url)));
@@ -126,6 +126,16 @@ describe('format sniffing', () => {
     const fake = await sniff('not-really.png');
     expect(fake.format).toBe('txt');
     expect(fake.extensionMismatch).toBe(true);
+  });
+  it('recognises an icon by its whole image count', () => {
+    const ico = (count: number) => {
+      const b = new Uint8Array(64);
+      b.set([0, 0, 1, 0, count & 0xff, count >> 8]);
+      return b;
+    };
+    expect(sniffBytes(ico(1))).toBe('ico');
+    expect(sniffBytes(ico(256))).toBe('ico');
+    expect(sniffBytes(ico(0))).toBeNull();
   });
   it('detects animation and reads dimensions from headers', async () => {
     for (const p of ['animated.gif', 'animated.png', 'animated.webp'])
