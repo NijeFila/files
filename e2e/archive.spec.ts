@@ -9,6 +9,9 @@ test('create a ZIP with folders, renamed paths and deduplicated names', async ({
   await page.getByLabel('Archive name').fill('paket');
   const out = await runAndDownload(page, page.getByRole('button', { name: 'Create ZIP' }));
   expect(out.name).toBe('paket.zip');
+  await expect(
+    page.getByText('1 entry got a new name because another entry already had its name.'),
+  ).toBeVisible();
   const entries = unzipSync(out.bytes);
   expect(Object.keys(entries).sort()).toEqual([
     'orientation-1 (2).jpg',

@@ -469,7 +469,10 @@ export const en = {
     'Photos, videos and other already-compressed files are stored as they are; compressing them again only costs time.',
   'zip.path': 'Path in the archive',
   'zip.rename': 'Rename {name}',
-  'zip.duplicate': 'Two entries had the same name; one was renamed.',
+  'zip.duplicate': {
+    one: '{n} entry got a new name because another entry already had its name.',
+    other: '{n} entries got new names because other entries already had theirs.',
+  },
   'zip.run': 'Create ZIP',
   'zip.empty': 'Add files to pack.',
 

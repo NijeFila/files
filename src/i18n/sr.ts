@@ -497,7 +497,11 @@ export const sr: Record<MessageKey, Message> = {
     'Fotografije, video i drugi već kompresovani fajlovi čuvaju se kakvi jesu; ponovna kompresija bi samo trošila vreme.',
   'zip.path': 'Putanja u arhivi',
   'zip.rename': 'Preimenuj {name}',
-  'zip.duplicate': 'Dve stavke su imale isto ime; jedna je preimenovana.',
+  'zip.duplicate': {
+    one: '{n} stavka je dobila novo ime jer je to ime već imala druga stavka.',
+    few: '{n} stavke su dobile nova imena jer su ta imena već imale druge stavke.',
+    other: '{n} stavki je dobilo nova imena jer su ta imena već imale druge stavke.',
+  },
   'zip.run': 'Napravi ZIP',
   'zip.empty': 'Dodajte fajlove za pakovanje.',
 

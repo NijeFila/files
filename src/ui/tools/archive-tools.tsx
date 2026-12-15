@@ -12,6 +12,7 @@ import {
   acceptFor,
   blobOf,
   Choice,
+  ClearAll,
   ErrorNote,
   FileFacts,
   FilePicker,
@@ -40,7 +41,7 @@ export function ZipCreate({ initial }: Props) {
   const [paths, setPaths] = useState<Record<string, string>>({});
   const [name, setName] = useState('');
   const [level, setLevel] = useState<0 | 6 | 9>(6);
-  const job = useJob<Output[]>();
+  const job = useJob<{ outputs: Output[]; renamed: number }>();
   const pathOf = (id: string, fallback: string) => paths[id] ?? fallback;
   const total = files.items.reduce((n, i) => n + i.file.size, 0);
   const archiveName =
@@ -50,13 +51,16 @@ export function ZipCreate({ initial }: Props) {
   const run = () =>
     job.run(async ({ signal, progress }) => {
       const taken = new Set<string>();
+      let renamed = 0;
       const list = files.items.map((it) => {
         const raw =
           pathOf(it.id, it.path)
             .replace(/\\/g, '/')
             .replace(/^\/+/, '')
             .replace(/(^|\/)\.\.(?=\/|$)/g, '$1_') || it.file.name;
-        return { path: uniqueName(raw, taken), data: it.file, modified: it.file.lastModified };
+        const path = uniqueName(raw, taken);
+        if (path !== raw) renamed++;
+        return { path, data: it.file, modified: it.file.lastModified };
       });
       const zip = await call<Blob>(
         'archive',
@@ -64,14 +68,17 @@ export function ZipCreate({ initial }: Props) {
         { files: list, level },
         { signal, onProgress: progress },
       );
-      return [
-        {
-          name: archiveName,
-          blob: zip,
-          before: total,
-          detail: t('arc.entries', { n: list.length }),
-        },
-      ];
+      return {
+        outputs: [
+          {
+            name: archiveName,
+            blob: zip,
+            before: total,
+            detail: t('arc.entries', { n: list.length }),
+          },
+        ],
+        renamed,
+      };
     });
   return (
     <>
@@ -90,6 +97,7 @@ export function ZipCreate({ initial }: Props) {
                 {t('file.count', { n: files.items.length, size: size(total) })}
               </p>
             )}
+            {files.items.length > 1 && <ClearAll onClear={files.clear} />}
             <ul class="rows">
               {files.items.map((it) => (
                 <li key={it.id} class="row">
@@ -147,7 +155,14 @@ export function ZipCreate({ initial }: Props) {
           </>
         }
       />
-      {job.state.status === 'done' && <Outputs outputs={job.state.result} />}
+      {job.state.status === 'done' && (
+        <>
+          <Outputs outputs={job.state.result.outputs} />
+          {job.state.result.renamed > 0 && (
+            <Notice>{t('zip.duplicate', { n: job.state.result.renamed })}</Notice>
+          )}
+        </>
+      )}
     </>
   );
 }
