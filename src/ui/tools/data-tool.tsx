@@ -103,7 +103,13 @@ export default function DataConvert({ initial }: Props) {
           format: source,
           read,
           target,
-          options: { ...write, sheetName: preview?.sheet ?? write.sheetName },
+          options: {
+            ...write,
+            // Only CSV and TSV cells are untyped text. JSON and XLSX cells already say what they
+            // are, and text such as "11000" there must stay text.
+            typed: write.typed && (source === 'csv' || source === 'tsv'),
+            sheetName: preview?.sheet ?? write.sheetName,
+          },
         },
         { signal },
       );
