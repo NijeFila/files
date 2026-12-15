@@ -211,6 +211,10 @@ test('metadata: location-only keeps the camera model', async ({ page }) => {
   await page.getByRole('button', { name: 'Remove metadata from 2 images' }).click();
   await expect(page.locator('.results .row')).toHaveCount(2);
   await expect(page.getByText('No location remains.').first()).toBeVisible();
+  // The check describes the files that were made, whatever is chosen afterwards.
+  await page.getByText('Everything', { exact: true }).click();
+  await expect(page.getByText('No location remains.').first()).toBeVisible();
+  await expect(page.locator('.checks .warn')).toHaveCount(0);
 });
 
 test('broken and disguised images are refused clearly', async ({ page }) => {

@@ -806,6 +806,7 @@ export function ImageMetadata({ initial }: Props) {
   const job = useJob<{
     outputs: Output[];
     checks: { name: string; after: MetaSummary; report: StripReport }[];
+    mode: StripMode;
   }>();
   useEffect(() => {
     for (const it of files.items) {
@@ -845,7 +846,7 @@ export function ImageMetadata({ initial }: Props) {
         });
         checks.push({ name, after: r.after, report: r.report });
       }
-      return { outputs, checks };
+      return { outputs, checks, mode };
     });
   const parts = (list: string[]) => list.map((p) => t(`meta.part.${p}` as never)).join(', ');
   const result = job.state.status === 'done' ? job.state.result : null;
@@ -933,8 +934,9 @@ export function ImageMetadata({ initial }: Props) {
             <ul class="rows">
               {result.checks.map((c) => {
                 const f = c.after.flags;
+                // Judged by the mode the files were made with, not the one chosen since.
                 const clean =
-                  mode === 'all'
+                  result.mode === 'all'
                     ? !f.location && !f.camera && !f.people && !f.dates && !f.serial
                     : !f.location;
                 return (
@@ -943,7 +945,7 @@ export function ImageMetadata({ initial }: Props) {
                       <span class="name">{c.name}</span>
                       <span class={clean ? 'ok' : 'warn'}>
                         {clean
-                          ? mode === 'all'
+                          ? result.mode === 'all'
                             ? t('meta.afterClean')
                             : t('meta.afterLocation')
                           : ''}
