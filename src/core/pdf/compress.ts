@@ -50,7 +50,8 @@ function simpleComponents(doc: PDFDocument, cs: unknown): 1 | 3 | null {
 
 /**
  * Re-encodes JPEG photos that are larger than needed. Text, vector drawings, fonts and every
- * non-JPEG object are left alone; CMYK, masked-matte, inverted-decode and tiny images too.
+ * non-JPEG object are left alone; CMYK, colour-keyed, masked-matte, inverted-decode and tiny
+ * images too.
  * The longest page side times `dpi` bounds the pixel size, a deliberately generous rule: an
  * image cannot usefully be sharper than that on any page of the document.
  */
@@ -87,6 +88,8 @@ export async function recompressJpegs(
       simpleComponents(doc, d.get(PDFName.of('ColorSpace'))) !== null &&
       !d.has(PDFName.of('Decode')) &&
       d.get(PDFName.of('ImageMask')) === undefined &&
+      // A colour-key mask names exact colours to hide; lossy re-encoding would shift them.
+      !(resolve(doc, d.get(PDFName.of('Mask'))) instanceof PDFArray) &&
       !smask?.dict.has(PDFName.of('Matte')) &&
       obj.contents.length > 16 * 1024;
     if (ok) candidates.push([ref, obj]);

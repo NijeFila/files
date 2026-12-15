@@ -304,6 +304,30 @@ describe('compression', () => {
     );
     expect(await pageTexts(pdf)).toEqual(['C page 1', 'C page 2', 'C page 3']);
   });
+  it('leaves colour-keyed JPEGs alone: re-encoding moves colours out of the key', async () => {
+    const doc = await PDFDocument.create();
+    const jpeg = new Uint8Array(40_000);
+    jpeg.set([0xff, 0xd8, 0xff, 0xe0]);
+    const img = doc.context.stream(jpeg, {
+      Type: 'XObject',
+      Subtype: 'Image',
+      Width: 3000,
+      Height: 2000,
+      ColorSpace: 'DeviceRGB',
+      BitsPerComponent: 8,
+      Filter: 'DCTDecode',
+      Mask: [250, 255, 250, 255, 250, 255],
+    });
+    doc.addPage([595, 842]).node.newXObject('Im', doc.context.register(img));
+    let calls = 0;
+    const { stats } = await recompressJpegs(
+      await doc.save(),
+      { mode: 'balanced', dpi: 150, quality: 70 },
+      async () => (calls++, null),
+    );
+    expect(calls).toBe(0);
+    expect(stats).toMatchObject({ images: 1, recompressed: 0, skipped: 1 });
+  });
   it('replaces a JPEG only when the recoder returns something smaller', async () => {
     const doc = await PDFDocument.create();
     const jpeg = new Uint8Array(40_000);
