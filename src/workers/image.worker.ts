@@ -138,13 +138,18 @@ serve({
     return transfer({ ...out, hadAlpha: d.hasAlpha, downscaled: d.downscaled }, [out.bytes.buffer]);
   },
 
-  /** One decode, many outputs: responsive variants, icon sets, social images. */
+  /**
+   * One decode, many outputs: responsive variants, icon sets, social images. With `unique`, an
+   * item that comes out the same size and format as an earlier one (a width the picture does not
+   * reach, say) is left out instead of being encoded again.
+   */
   async variants(
     {
       src,
       edit,
       items,
       background,
+      unique,
     }: {
       src: Source;
       edit?: Transform;
@@ -152,21 +157,29 @@ serve({
         id: string;
         size: ResizeSpec;
         enc: EncodeOptions;
+        /** Used instead of `enc` when the picture has transparency (PNG in place of JPEG). */
+        alphaEnc?: EncodeOptions;
         crop?: Transform['crop'];
         pad?: number;
         bg?: string;
       }[];
       background: string;
+      unique?: boolean;
     },
     ctx,
   ) {
     const d = await decodeImage(src.file, src.format, src);
     const base = edit ? transform(d.data, edit) : d.data;
     const outs: (ImageOutput & { id: string })[] = [];
+    const made = new Set<string>();
     for (const [i, item] of items.entries()) {
       ctx.progress({ done: i, total: items.length });
       let data = item.crop ? transform(base, { crop: item.crop }) : base;
       const t = targetSize(data.width, data.height, item.size);
+      const enc = d.hasAlpha && item.alphaEnc ? item.alphaEnc : item.enc;
+      const key = `${t.width}x${t.height}:${enc.format}`;
+      if (unique && made.has(key)) continue;
+      made.add(key);
       if (item.pad) {
         // Icons with a safe zone: scale into the inner box, centre on a square canvas.
         const inner = Math.round(Math.max(t.width, t.height) * (1 - 2 * item.pad));
@@ -197,7 +210,7 @@ serve({
       const opaque = item.bg !== undefined && item.pad !== undefined;
       outs.push({
         id: item.id,
-        ...(await render(data, d.hasAlpha && !opaque, item.enc, item.bg ?? background)),
+        ...(await render(data, d.hasAlpha && !opaque, enc, item.bg ?? background)),
       });
     }
     ctx.progress({ done: items.length, total: items.length });

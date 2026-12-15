@@ -42,6 +42,7 @@ type Props = { tool: ToolDef; initial: File[] };
 interface VariantOut {
   id: string;
   bytes: Uint8Array;
+  format: OutputFormat;
   mime: string;
   ext: string;
   width: number;
@@ -118,50 +119,25 @@ export function WebImages({ initial }: Props) {
             enc: {
               format: f,
               quality: f === 'avif' ? Math.max(20, quality - 15) : quality,
-              optimize: f === 'png',
             } as EncodeOptions,
+            alphaEnc:
+              f === 'jpeg'
+                ? ({ format: 'png', quality: 100, optimize: true } as EncodeOptions)
+                : undefined,
           })),
         );
-        const r = await call<{
-          outputs: VariantOut[];
-          width: number;
-          height: number;
-          hasAlpha: boolean;
-        }>('image', 'variants', { src: source(it), items, background: '#ffffff' }, { signal });
-        // Widths above the original collapse to the original size; keep one file per real width.
-        const seen = new Set<string>();
+        // Widths above the original collapse to the original size: one file per real width.
+        const r = await call<{ outputs: VariantOut[] }>(
+          'image',
+          'variants',
+          { src: source(it), items, background: '#ffffff', unique: true },
+          { signal },
+        );
         const variants: Variant[] = [];
         for (const o of r.outputs) {
-          const fmt = o.id.split('-')[1] as OutputFormat;
-          const realFmt = fmt === 'jpeg' && r.hasAlpha ? 'png' : fmt;
-          const k = `${o.width}-${realFmt}`;
-          if (seen.has(k)) continue;
-          seen.add(k);
-          let bytes = o.bytes;
-          let ext = o.ext;
-          if (fmt === 'jpeg' && r.hasAlpha) {
-            const png = await call<{ outputs: VariantOut[] }>(
-              'image',
-              'variants',
-              {
-                src: source(it),
-                items: [
-                  {
-                    id: 'p',
-                    size: { mode: 'fit', width: o.width, noUpscale: true },
-                    enc: { format: 'png', quality: 100, optimize: true },
-                  },
-                ],
-                background: '#ffffff',
-              },
-              { signal },
-            );
-            bytes = png.outputs[0]!.bytes;
-            ext = 'png';
-          }
-          const path = `images/${name}/${name}-${o.width}.${ext}`;
-          zipFiles.push({ path, data: blobOf(bytes, `image/${realFmt}`) });
-          variants.push({ path, width: o.width, height: o.height, format: realFmt });
+          const path = `images/${name}/${name}-${o.width}.${o.ext}`;
+          zipFiles.push({ path, data: blobOf(o.bytes, o.mime) });
+          variants.push({ path, width: o.width, height: o.height, format: o.format });
         }
         htmlParts.push(pictureHtml(variants, sizes, alt || baseName(it.file.name)));
       }
