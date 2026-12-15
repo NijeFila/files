@@ -22,6 +22,11 @@ export function formatDuration(seconds: number): string {
   return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
 }
 
+/** Whether `bytes` is at most `mb` megabytes, in the binary units formatBytes shows. */
+export function withinMegabytes(bytes: number, mb: number): boolean {
+  return bytes <= mb * 1024 * 1024;
+}
+
 /** Signed change from `before` to `after` in percent; negative means smaller. */
 export function percentChange(before: number, after: number): number {
   if (before <= 0) return 0;

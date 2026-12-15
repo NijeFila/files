@@ -1,6 +1,6 @@
 import type { PDFDocumentProxy } from 'pdfjs-dist';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { baseName } from '../../core/bytes';
+import { baseName, withinMegabytes } from '../../core/bytes';
 import { FileError, toFileError } from '../../core/errors';
 import type { FormatId } from '../../core/formats';
 import type { ImagePageLayout, PageSizeName, PdfImageInput } from '../../core/pdf/compose';
@@ -527,7 +527,7 @@ export function EmailDocuments({ initial }: Props) {
         if (r.pdf.length < pdf.length) pdf = r.pdf;
       }
       const before = files.items.reduce((n, i) => n + i.file.size, 0);
-      const over = target > 0 && pdf.length > target * 1000 * 1000;
+      const over = target > 0 && !withinMegabytes(pdf.length, target);
       return {
         outputs: [
           {
