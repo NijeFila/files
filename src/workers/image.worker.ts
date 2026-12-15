@@ -1,6 +1,6 @@
 import { FileError } from '../core/errors';
 import type { FormatId } from '../core/formats';
-import { targetSize, type ResizeSpec } from '../core/image/geometry';
+import { rotateOrientation, targetSize, type ResizeSpec } from '../core/image/geometry';
 import { writeIco } from '../core/image/ico';
 import { summarizeMetadata } from '../core/image/metadata';
 import {
@@ -229,9 +229,10 @@ serve({
   },
 
   /**
-   * An image ready for a PDF page. JPEG and PNG without edits are embedded as they are (a JPEG
-   * keeps its quality; its EXIF orientation is applied by the page matrix). Anything else is
-   * decoded, edited and encoded: JPEG for photos, PNG when there is transparency.
+   * An image ready for a PDF page. JPEG and PNG that are not cropped or flipped are embedded as
+   * they are (a JPEG keeps its quality); its EXIF orientation and any quarter turns are applied by
+   * the page matrix. Anything else is decoded, edited and encoded: JPEG for photos, PNG when there
+   * is transparency.
    */
   async forPdf({
     src,
@@ -244,12 +245,13 @@ serve({
     quality: number;
     maxSide?: number;
   }) {
-    const untouched = !edit || (!edit.crop && !edit.rotate && !edit.flipH && !edit.flipV);
+    const untouched = !edit || (!edit.crop && !edit.flipH && !edit.flipV);
     const small =
       !maxSide || ((src.width ?? Infinity) <= maxSide && (src.height ?? Infinity) <= maxSide);
     if (untouched && small && (src.format === 'jpeg' || src.format === 'png')) {
       const bytes = new Uint8Array(await src.file.arrayBuffer());
-      const orientation = src.format === 'jpeg' ? await exifOrientation(src.file) : 1;
+      const stored = src.format === 'jpeg' ? await exifOrientation(src.file) : 1;
+      const orientation = rotateOrientation(stored, edit?.rotate ?? 0);
       if (!src.width || !src.height) throw new FileError('decodeFailed');
       return transfer(
         { bytes, type: src.format, width: src.width, height: src.height, orientation },

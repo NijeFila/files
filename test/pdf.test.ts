@@ -6,6 +6,7 @@ import {
   imagesToPdf,
   orientationMatrix,
 } from '../src/core/pdf/compose';
+import { rotateOrientation } from '../src/core/image/geometry';
 import { compressPdf, recompressJpegs } from '../src/core/pdf/compress';
 import { assemble, assembleArgs, pageCount, parsePageRanges } from '../src/core/pdf/pages';
 import { assertNotEncrypted, protectPdf, unlockPdf } from '../src/core/pdf/protect';
@@ -228,6 +229,32 @@ describe('page numbers and watermarks', () => {
 });
 
 describe('images to PDF', () => {
+  it('turns an orientation by quarter turns, so a JPEG can be rotated without re-encoding', () => {
+    // Which corner of the page box a corner of the stored picture lands in.
+    const where = (o: number, u: number, v: number) => {
+      const [a, b, c, d, e, f] = orientationMatrix(o, 0, 0, 1, 1);
+      const x = a * u + c * v + e;
+      const y = b * u + d * v + f;
+      return `${y > 0.5 ? 'top' : 'bottom'}-${x < 0.5 ? 'left' : 'right'}`;
+    };
+    const clockwise: Record<string, string> = {
+      'top-left': 'top-right',
+      'top-right': 'bottom-right',
+      'bottom-right': 'bottom-left',
+      'bottom-left': 'top-left',
+    };
+    for (let o = 1; o <= 8; o++) {
+      const turned = rotateOrientation(o, 90);
+      // The stored picture's top corners (u 0 and 1, v 1) each move one corner clockwise.
+      expect(where(turned, 0, 1)).toBe(clockwise[where(o, 0, 1)]);
+      expect(where(turned, 1, 1)).toBe(clockwise[where(o, 1, 1)]);
+      expect(rotateOrientation(o, 180)).toBe(rotateOrientation(turned, 90));
+      expect(rotateOrientation(o, 0)).toBe(o);
+    }
+    expect([rotateOrientation(1, 90), rotateOrientation(1, 270), rotateOrientation(6, 90)]).toEqual(
+      [6, 8, 3],
+    );
+  });
   it('maps every EXIF orientation to a matrix that lands inside the box', () => {
     for (let o = 1; o <= 8; o++) {
       const [a, b, c, d, e, f] = orientationMatrix(o, 10, 20, 100, 50);

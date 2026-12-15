@@ -168,6 +168,22 @@ test('images to PDF applies EXIF orientation without re-encoding', async ({ page
   expect(Buffer.from(out.bytes).includes(tail)).toBe(true);
 });
 
+test('images to PDF: a turned photo is rotated on the page, not re-encoded', async ({ page }) => {
+  await openTool(page, 'images-to-pdf');
+  await addFiles(page, [fx('images/orientation-6.jpg'), fx('images/transparent.png')]);
+  await expect(page.locator('.tile')).toHaveCount(2);
+  await page.getByRole('button', { name: 'Rotate right: orientation-6.jpg' }).click();
+  await page.getByRole('button', { name: 'Rotate left: transparent.png' }).click();
+  await page.getByLabel('Margin').selectOption('0');
+  const out = await runAndDownload(page, page.getByRole('button', { name: 'Create PDF' }));
+  const doc = await PDFDocument.load(out.bytes);
+  // Displayed 120x80, turned a quarter: a portrait page.
+  expect(doc.getPage(0).getWidth()).toBeLessThan(doc.getPage(0).getHeight());
+  const jpeg = fxBytes('images/orientation-6.jpg');
+  const tail = Buffer.from(jpeg.subarray(jpeg.length - 400));
+  expect(Buffer.from(out.bytes).includes(tail)).toBe(true);
+});
+
 test('PDF to images renders pages at the chosen resolution', async ({ page }) => {
   await openTool(page, 'pdf-to-images');
   await addFiles(page, [fx('pdf/beta-3-pages-letter.pdf')]);

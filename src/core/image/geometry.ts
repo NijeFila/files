@@ -57,3 +57,25 @@ export const ASPECTS: Record<string, number | null> = {
   '2:3': 2 / 3,
   '9:16': 9 / 16,
 };
+
+/** EXIF orientations 1-8 as (mirrored, then turned clockwise by) pairs. */
+const ORIENTATIONS: [boolean, number][] = [
+  [false, 0],
+  [true, 0],
+  [false, 180],
+  [true, 180],
+  [true, 270],
+  [false, 90],
+  [true, 90],
+  [false, 270],
+];
+
+/**
+ * The orientation that shows a picture turned clockwise by `degrees` more than `o` does. With it
+ * a page can be rotated by the PDF's matrix while the JPEG is embedded unchanged.
+ */
+export function rotateOrientation(o: number, degrees: 0 | 90 | 180 | 270): number {
+  const [mirrored, turn] = ORIENTATIONS[(o >= 1 && o <= 8 ? o : 1) - 1]!;
+  const next = (turn + degrees) % 360;
+  return ORIENTATIONS.findIndex(([m, t]) => m === mirrored && t === next) + 1;
+}
