@@ -380,17 +380,39 @@ interface Rect {
   h: number;
 }
 
+/** How the editor stage is turned on screen: CSS rotate(rotate) scale(flip * scale). */
+interface StageTurn {
+  rotate: 0 | 90 | 180 | 270;
+  flipH: boolean;
+  flipV: boolean;
+  scale: number;
+}
+
+/**
+ * Converts a movement on screen into the stage's own (unrotated, unflipped) pixels, so the box
+ * follows the pointer and the arrow keys whichever way the picture is turned.
+ */
+function toStage(dx: number, dy: number, t: StageTurn): [number, number] {
+  const cos = Math.round(Math.cos((t.rotate * Math.PI) / 180));
+  const sin = Math.round(Math.sin((t.rotate * Math.PI) / 180));
+  const x = (dx * cos + dy * sin) / t.scale;
+  const y = (dy * cos - dx * sin) / t.scale;
+  return [t.flipH ? -x : x, t.flipV ? -y : y];
+}
+
 /** Crop overlay in normalised (0-1) coordinates of the unrotated image. */
 function CropBox({
   rect,
   setRect,
   aspect,
   imgAspect,
+  turn,
 }: {
   rect: Rect;
   setRect: (r: Rect) => void;
   aspect: number | null;
   imgAspect: number;
+  turn: StageTurn;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const drag = useRef<{ kind: string; sx: number; sy: number; r: Rect } | null>(null);
@@ -410,9 +432,10 @@ function CropBox({
     const d = drag.current;
     const el = box.current?.parentElement;
     if (!d || !el) return;
-    const b = el.getBoundingClientRect();
-    const dx = (e.clientX - d.sx) / b.width;
-    const dy = (e.clientY - d.sy) / b.height;
+    // offsetWidth/Height are the stage's own size; transforms do not change them.
+    const [sx, sy] = toStage(e.clientX - d.sx, e.clientY - d.sy, turn);
+    const dx = sx / el.offsetWidth;
+    const dy = sy / el.offsetHeight;
     let r = { ...d.r };
     if (d.kind === 'move') r = { ...r, x: r.x + dx, y: r.y + dy };
     else {
@@ -448,11 +471,14 @@ function CropBox({
     const m = map[e.key];
     if (!m) return;
     e.preventDefault();
+    // Shift resizes: right and down grow what is the width and height on screen.
+    const [gw, gh] = turn.rotate % 180 ? [m[1], m[0]] : m;
+    const [mx, my] = toStage(m[0], m[1], { ...turn, scale: 1 });
     setRect(
       clamp(
         e.shiftKey
-          ? withAspect({ ...rect, w: rect.w + m[0], h: rect.h + m[1] }, m[0] !== 0)
-          : { ...rect, x: rect.x + m[0], y: rect.y + m[1] },
+          ? withAspect({ ...rect, w: rect.w + gw, h: rect.h + gh }, gw !== 0)
+          : { ...rect, x: rect.x + mx, y: rect.y + my },
       ),
     );
   };
@@ -555,7 +581,10 @@ export function ImageEdit({ initial }: Props) {
         },
       ];
     });
-  const transform = `rotate(${rotate}deg) scale(${flipH ? -1 : 1}, ${flipV ? -1 : 1})`;
+  // Turned a quarter, the picture is shrunk to stay inside the space it takes when upright.
+  const scale = rotate % 180 ? Math.min(imgAspect, 1 / imgAspect) : 1;
+  const turn: StageTurn = { rotate, flipH, flipV, scale };
+  const transform = `rotate(${rotate}deg) scale(${(flipH ? -1 : 1) * scale}, ${(flipV ? -1 : 1) * scale})`;
   return (
     <>
       <Workspace
@@ -587,7 +616,13 @@ export function ImageEdit({ initial }: Props) {
                   style={{ transform, aspectRatio: `${preview.width} / ${preview.height}` }}
                 >
                   <img src={preview.url} alt="" draggable={false} />
-                  <CropBox rect={rect} setRect={setRect} aspect={aspect} imgAspect={imgAspect} />
+                  <CropBox
+                    rect={rect}
+                    setRect={setRect}
+                    aspect={aspect}
+                    imgAspect={imgAspect}
+                    turn={turn}
+                  />
                 </div>
               </div>
             )}

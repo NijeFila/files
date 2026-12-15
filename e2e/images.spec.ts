@@ -98,6 +98,29 @@ test('crop and rotate: rotating a 120x80 image gives 80x120', async ({ page }) =
   expect(g).toBeLessThan(90);
 });
 
+test('crop box follows the pointer and arrow keys on a turned picture', async ({ page }) => {
+  await openTool(page, 'image-edit');
+  await addFiles(page, [fx('images/orientation-1.jpg')]);
+  await expect(page.locator('.editor img')).toBeVisible();
+  // A square on the 120x80 picture: full height, free to move sideways only.
+  await page.getByLabel('Crop shape').selectOption('1:1');
+  await page.getByRole('button', { name: 'Rotate right' }).click();
+  const crop = page.getByRole('group', { name: /^Crop area/ });
+  const left = () => crop.evaluate((el) => parseFloat((el as HTMLElement).style.left));
+  const start = await left();
+  // Turned right, the picture's left edge is at the top, so down on screen is right in the
+  // picture: the box moves along it.
+  await crop.press('ArrowDown');
+  await expect.poll(left).toBeGreaterThan(start);
+  const afterKey = await left();
+  const box = (await crop.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 - 30, { steps: 5 });
+  await page.mouse.up();
+  await expect.poll(left).toBeLessThan(afterKey);
+});
+
 test('metadata: shows location and camera, removes everything, verifies the result', async ({
   page,
 }) => {
