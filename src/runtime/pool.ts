@@ -120,13 +120,17 @@ export function call<T>(
   if (opts.signal?.aborted) return Promise.reject(new FileError('cancelled'));
   const s = slotFor(kind);
   const id = nextId++;
+  // The listener goes when the call settles: aborting a job that has already finished (which
+  // happens when it is run again, or its view closes) must not stop other calls in that worker.
+  const abort = () => kill(kind);
+  const detach = () => opts.signal?.removeEventListener('abort', abort);
   return new Promise<T>((resolve, reject) => {
     s.pending.set(id, {
-      resolve: resolve as (v: unknown) => void,
-      reject,
+      resolve: (v) => (detach(), resolve(v as T)),
+      reject: (e) => (detach(), reject(e)),
       onProgress: opts.onProgress,
     });
-    opts.signal?.addEventListener('abort', () => kill(kind), { once: true });
+    opts.signal?.addEventListener('abort', abort, { once: true });
     s.worker.postMessage({ id, method, args }, { transfer: opts.transfer ?? [] });
   });
 }
