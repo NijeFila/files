@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
+import { FileError } from '../../core/errors';
 import { parsePageRanges, type PageRef } from '../../core/pdf/ranges';
 import { t } from '../../i18n';
 import { call } from '../../runtime/pool';
@@ -138,6 +139,8 @@ export default function PdfPagesTool({ tool, initial }: { tool: ToolDef; initial
             .split(/[,;]/)
             .filter((r) => r.trim())
             .map((r) => parsePageRanges(r, check.pages));
+          // Separators alone name no pages at all.
+          if (groups.length === 0) throw new FileError('pageRange', { value: ranges.trim() });
         } else {
           // A new part starts at each selected page (in document order).
           const starts = new Set(

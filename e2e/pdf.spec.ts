@@ -73,6 +73,14 @@ test('split by ranges', async ({ page }) => {
   await page.getByRole('button', { name: 'Split' }).click();
   await expect(page.locator('.results .row')).toHaveCount(3);
   await expect(page.locator('.results')).toContainText('6 pages');
+  // A trailing comma is not an extra part; separators alone are not a range at all.
+  await page.getByRole('textbox', { name: 'By page ranges' }).fill('1-3,');
+  await page.getByRole('button', { name: 'Split' }).click();
+  await expect(page.locator('.results .row')).toHaveCount(1);
+  await page.getByRole('textbox', { name: 'By page ranges' }).fill(' , ');
+  await page.getByRole('button', { name: 'Split' }).click();
+  await expect(page.getByText('is not valid for this document')).toBeVisible();
+  await expect(page.locator('.results')).toHaveCount(0);
 });
 
 test('extract selected pages', async ({ page }) => {
