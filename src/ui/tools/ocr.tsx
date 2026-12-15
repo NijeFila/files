@@ -1,4 +1,4 @@
-import { useState } from 'preact/hooks';
+import { useRef, useState } from 'preact/hooks';
 import { baseName } from '../../core/bytes';
 import { FileError } from '../../core/errors';
 import type { FormatId } from '../../core/formats';
@@ -53,6 +53,7 @@ export default function Ocr({ initial }: Props) {
   const [range, setRange] = useState('');
   const [text, setText] = useState('');
   const [copied, setCopied] = useState(false);
+  const area = useRef<HTMLTextAreaElement>(null);
   const job = useJob<OcrResult>();
   const hasPdf = files.items.some((i) => i.info.format === 'pdf');
   const modelBytes = [...langs].reduce((n, l) => n + OCR_MODEL_BYTES[l], 0);
@@ -212,9 +213,14 @@ export default function Ocr({ initial }: Props) {
                 type="button"
                 class="btn"
                 onClick={async () => {
-                  await navigator.clipboard.writeText(text);
-                  setCopied(true);
-                  setTimeout(() => setCopied(false), 2000);
+                  try {
+                    await navigator.clipboard.writeText(text);
+                    setCopied(true);
+                    setTimeout(() => setCopied(false), 2000);
+                  } catch {
+                    // Refused clipboard: select the text so it can be copied by hand.
+                    area.current?.select();
+                  }
                 }}
               >
                 <Icon name={copied ? 'check' : 'copy'} />
@@ -237,6 +243,7 @@ export default function Ocr({ initial }: Props) {
           </div>
           {text.trim() ? (
             <textarea
+              ref={area}
               class="ocr-text"
               aria-labelledby="ocr-h"
               value={text}

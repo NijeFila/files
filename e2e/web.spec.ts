@@ -106,3 +106,19 @@ test('social preview image is exactly 1200 x 630', async ({ page }) => {
   expect(magic(out.bytes)).toBe('jpeg');
   expect(imageSize(out.bytes)).toEqual({ width: 1200, height: 630 });
 });
+
+test('when the clipboard is refused, the snippet is selected for copying by hand', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    navigator.clipboard.writeText = () =>
+      Promise.reject(new DOMException('denied', 'NotAllowedError'));
+  });
+  await openTool(page, 'web-og-image');
+  await addFiles(page, [fx('images/orientation-1.jpg')]);
+  await page.getByRole('button', { name: 'Create preview image' }).click();
+  await page.getByRole('button', { name: 'Copy HTML' }).click();
+  await expect
+    .poll(() => page.evaluate(() => String(getSelection())))
+    .toContain('<meta property="og:image"');
+});

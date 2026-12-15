@@ -1,4 +1,4 @@
-import { useState } from 'preact/hooks';
+import { useRef, useState } from 'preact/hooks';
 import { baseName } from '../../core/bytes';
 import { FileError } from '../../core/errors';
 import { coverCrop } from '../../core/image/geometry';
@@ -50,6 +50,7 @@ interface VariantOut {
 
 function Snippet({ code }: { code: string }) {
   const [copied, setCopied] = useState(false);
+  const pre = useRef<HTMLPreElement>(null);
   return (
     <div class="snippet">
       <div class="snippet-head">
@@ -58,16 +59,22 @@ function Snippet({ code }: { code: string }) {
           type="button"
           class="btn small"
           onClick={async () => {
-            await navigator.clipboard.writeText(code);
-            setCopied(true);
-            setTimeout(() => setCopied(false), 2000);
+            try {
+              await navigator.clipboard.writeText(code);
+              setCopied(true);
+              setTimeout(() => setCopied(false), 2000);
+            } catch {
+              // The clipboard can be refused (permissions, an embedding page): select the text
+              // so it can be copied by hand instead.
+              if (pre.current) getSelection()?.selectAllChildren(pre.current);
+            }
           }}
         >
           <Icon name={copied ? 'check' : 'copy'} size={16} />
           {copied ? t('ocr.copied') : t('web.copy')}
         </button>
       </div>
-      <pre>
+      <pre ref={pre}>
         <code>{code}</code>
       </pre>
     </div>
