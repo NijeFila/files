@@ -192,13 +192,14 @@ export function FileFacts({ item }: { item: Item }) {
   const f = item.info;
   const fmt = f.format ? formatInfo(f.format).label : '?';
   const ext = item.file.name.includes('.') ? item.file.name.split('.').pop() : '';
+  // Shown the way the picture is displayed: a phone's portrait photo is stored on its side.
+  const turned = (f.facts.orientation ?? 1) >= 5;
+  const [w, h] = turned ? [f.facts.height, f.facts.width] : [f.facts.width, f.facts.height];
   return (
     <span class="facts">
       <span>{fmt}</span>
       <span class="num">{size(item.file.size)}</span>
-      {f.facts.width && f.facts.height ? (
-        <span class="num">{`${f.facts.width} × ${f.facts.height}`}</span>
-      ) : null}
+      {w && h ? <span class="num">{`${w} × ${h}`}</span> : null}
       {f.facts.encrypted && <span class="tag warn">{t('file.encrypted')}</span>}
       {f.facts.animated && <span class="tag">{t('file.animated')}</span>}
       {f.extensionMismatch && f.format && (

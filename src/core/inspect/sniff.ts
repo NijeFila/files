@@ -1,4 +1,5 @@
 import { extensionOf, FORMATS, formatsForExtension, type FormatId } from '../formats';
+import { jpegOrientation } from '../image/strip';
 
 const HEAD = 64 * 1024;
 
@@ -163,8 +164,11 @@ export interface Inspection {
   facts: {
     encrypted?: boolean;
     signed?: boolean;
+    /** Stored pixel size, before any EXIF orientation. */
     width?: number;
     height?: number;
+    /** JPEG EXIF orientation 1-8; 5-8 display the picture with width and height swapped. */
+    orientation?: number;
     animated?: boolean;
   };
 }
@@ -308,6 +312,7 @@ export async function inspectFile(file: Blob, name: string): Promise<Inspection>
   if (format && FORMATS[format].kind === 'image') {
     const size = imageSize(head, format);
     if (size) Object.assign(facts, size);
+    if (format === 'jpeg') facts.orientation = jpegOrientation(head);
     // GIF frames can start far into the file, so animated GIFs up to 32 MiB are read whole.
     const scan =
       format === 'gif' && file.size > HEAD && file.size <= 32 * 1024 * 1024

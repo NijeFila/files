@@ -144,6 +144,12 @@ describe('format sniffing', () => {
     expect((await sniff('transparent.png')).facts.animated).toBe(false);
     expect((await sniff('photo-metadata.jpg')).facts).toMatchObject({ width: 640, height: 480 });
     expect((await sniff('photo.heic')).facts).toMatchObject({ width: 400, height: 300 });
+    // Stored size, as decoders and PDF embedding need it, plus the turn that displays it upright.
+    expect((await sniff('orientation-6.jpg')).facts).toMatchObject({
+      width: 80,
+      height: 120,
+      orientation: 6,
+    });
     expect((await sniff('huge-dimensions.png')).facts).toMatchObject({
       width: 60000,
       height: 60000,

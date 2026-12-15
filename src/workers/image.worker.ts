@@ -4,7 +4,7 @@ import { rotateOrientation, targetSize, type ResizeSpec } from '../core/image/ge
 import { writeIco } from '../core/image/ico';
 import { summarizeMetadata } from '../core/image/metadata';
 import {
-  readOrientation,
+  jpegOrientation,
   stripMetadata,
   type StripOptions,
   type StrippableFormat,
@@ -67,23 +67,7 @@ async function render(
 }
 
 async function exifOrientation(file: Blob): Promise<number> {
-  const head = new Uint8Array(await file.slice(0, 128 * 1024).arrayBuffer());
-  for (let i = 2; i + 10 < head.length;) {
-    if (head[i] !== 0xff) break;
-    const m = head[i + 1]!;
-    const len = (head[i + 2]! << 8) | head[i + 3]!;
-    if (
-      m === 0xe1 &&
-      head[i + 4] === 0x45 &&
-      head[i + 5] === 0x78 &&
-      head[i + 6] === 0x69 &&
-      head[i + 7] === 0x66
-    )
-      return readOrientation(head.subarray(i + 10, i + 2 + len));
-    if (m === 0xda) break;
-    i += 2 + len;
-  }
-  return 1;
+  return jpegOrientation(new Uint8Array(await file.slice(0, 128 * 1024).arrayBuffer()));
 }
 
 serve({

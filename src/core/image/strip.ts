@@ -95,6 +95,20 @@ export function readOrientation(exifTiff: Uint8Array, base = 0): number {
   return v >= 1 && v <= 8 ? v : 1;
 }
 
+/** EXIF orientation of a JPEG from its first bytes (the Exif segment comes right after SOI). */
+export function jpegOrientation(head: Uint8Array): number {
+  for (let i = 2; i + 10 < head.length;) {
+    if (head[i] !== 0xff) break;
+    const m = head[i + 1]!;
+    const len = (head[i + 2]! << 8) | head[i + 3]!;
+    if (m === 0xe1 && ascii(head, i + 4, 6) === 'Exif\0\0')
+      return readOrientation(head.subarray(i + 10, i + 2 + len));
+    if (m === 0xda) break;
+    i += 2 + len;
+  }
+  return 1;
+}
+
 /**
  * Empties the GPS IFD in place: entry count set to zero, entries and their out-of-line values
  * overwritten with zeros. Sizes and offsets elsewhere stay valid, so nothing else moves.

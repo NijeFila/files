@@ -102,6 +102,13 @@ test('compression offers the original when the result would be larger', async ({
   expect(Buffer.from(out.bytes).equals(Buffer.from(small.bytes))).toBe(true);
 });
 
+test('file lists show a turned photo at the size it is displayed', async ({ page }) => {
+  await openTool(page, 'image-convert');
+  // Stored as 80 x 120 pixels, shown upright as 120 x 80.
+  await addFiles(page, [fx('images/orientation-6.jpg')]);
+  await expect(page.locator('.work .row')).toContainText('120 × 80');
+});
+
 test('a list of several files can be emptied at once', async ({ page }) => {
   await openTool(page, 'image-convert');
   await addFiles(page, [fx('images/orientation-1.jpg'), fx('images/transparent.png')]);
