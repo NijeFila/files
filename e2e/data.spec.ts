@@ -53,6 +53,23 @@ test('CSV to XLSX: identifiers stay text, long numbers are not rounded', async (
   expect(ws.B3?.v).toBe('Ана Јовић');
 });
 
+test('JSON to XLSX: text that looks like a number stays text', async ({ page }) => {
+  await openTool(page, 'data-convert');
+  await page
+    .locator('.work input[type=file]')
+    .first()
+    .setInputFiles({
+      name: 'postcodes.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify([{ city: 'Beograd', zip: '11000', people: 1197714 }])),
+    });
+  await expect(page.locator('table.data')).toContainText('Beograd');
+  const out = await runAndDownload(page, page.getByRole('button', { name: 'Convert' }));
+  const ws = XLSX.read(out.bytes, { type: 'array' }).Sheets.Sheet1!;
+  expect(ws.B2).toMatchObject({ t: 's', v: '11000' });
+  expect(ws.C2).toMatchObject({ t: 'n', v: 1197714 });
+});
+
 test('broken JSON reports the line', async ({ page }) => {
   await openTool(page, 'data-convert');
   await addFiles(page, [fx('data/broken.json')]);
