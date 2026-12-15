@@ -103,6 +103,17 @@ test('resize by percentage', async ({ page }) => {
   expect(imageSize(out.bytes)).toEqual({ width: 600, height: 400 });
 });
 
+test('a number field can be cleared and typed into', async ({ page }) => {
+  await openTool(page, 'image-resize');
+  await page.getByText('Percentage', { exact: true }).click();
+  const percent = page.getByRole('spinbutton', { name: 'Percent' });
+  await percent.press('ControlOrMeta+a');
+  await percent.press('Backspace');
+  await expect(percent).toHaveValue('');
+  await percent.pressSequentially('25');
+  await expect(percent).toHaveValue('25');
+});
+
 test('crop and rotate: rotating a 120x80 image gives 80x120', async ({ page }) => {
   await openTool(page, 'image-edit');
   await addFiles(page, [fx('images/orientation-1.jpg')]);

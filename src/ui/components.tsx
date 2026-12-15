@@ -599,8 +599,13 @@ export function NumberInput(props: {
           max={props.max}
           step={props.step ?? 1}
           onInput={(e) => {
-            const v = Number(e.currentTarget.value);
-            if (Number.isFinite(v)) props.onChange(v);
+            // An emptied field is someone about to type a new number, not a zero.
+            const raw = e.currentTarget.value;
+            const v = Number(raw);
+            if (raw.trim() !== '' && Number.isFinite(v)) props.onChange(v);
+          }}
+          onBlur={(e) => {
+            if (e.currentTarget.value.trim() === '') e.currentTarget.value = String(props.value);
           }}
         />
         {props.suffix && <span class="suffix">{props.suffix}</span>}
