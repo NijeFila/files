@@ -232,3 +232,23 @@ test('photos to document: a damaged photo says so when chosen for cropping', asy
   await page.getByRole('button', { name: 'damaged.jpg', exact: true }).click();
   await expect(page.getByText('This image could not be read.')).toBeVisible();
 });
+
+test('previews that load after a result appear below it, so Download stays put', async ({
+  page,
+}) => {
+  const below = async (late: string) => {
+    const results = (await page.locator('.results').first().boundingBox())!;
+    await expect(page.locator(late).first()).toBeVisible();
+    const preview = (await page.locator(late).first().boundingBox())!;
+    expect(preview.y).toBeGreaterThan(results.y);
+  };
+  await openTool(page, 'image-compress');
+  await addFiles(page, [fx('images/photo-metadata.jpg')]);
+  await page.getByRole('button', { name: 'Compress' }).click();
+  await below('.compare img');
+
+  await openTool(page, 'pdf-page-numbers');
+  await addFiles(page, [fx('pdf/alpha-10-pages.pdf')]);
+  await page.getByRole('button', { name: 'Add numbers' }).click();
+  await below('img.pdf-preview');
+});

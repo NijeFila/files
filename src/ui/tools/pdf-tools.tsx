@@ -471,12 +471,7 @@ export function PdfPageNumbers({ initial }: Props) {
   return (
     <>
       <Workspace
-        main={
-          <>
-            <SinglePdf files={files} check={check} error={error} />
-            {out?.[0] && <PdfPreview blob={out[0].blob} />}
-          </>
-        }
+        main={<SinglePdf files={files} check={check} error={error} />}
         side={
           <>
             <Select<StampPosition>
@@ -539,6 +534,8 @@ export function PdfPageNumbers({ initial }: Props) {
         }
       />
       {out && <Outputs outputs={out} />}
+      {/* Below the result: the preview renders later and must not push Download away. */}
+      {out?.[0] && <PdfPreview blob={out[0].blob} />}
     </>
   );
 }
@@ -590,12 +587,7 @@ export function PdfWatermark({ initial }: Props) {
   return (
     <>
       <Workspace
-        main={
-          <>
-            <SinglePdf files={files} check={check} error={error} />
-            {out?.[0] && <PdfPreview blob={out[0].blob} />}
-          </>
-        }
+        main={<SinglePdf files={files} check={check} error={error} />}
         side={
           <>
             <Choice<'text' | 'image'>
@@ -687,6 +679,8 @@ export function PdfWatermark({ initial }: Props) {
         }
       />
       {out && <Outputs outputs={out} />}
+      {/* Below the result: the preview renders later and must not push Download away. */}
+      {out?.[0] && <PdfPreview blob={out[0].blob} />}
     </>
   );
 }

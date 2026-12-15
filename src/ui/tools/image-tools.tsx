@@ -383,8 +383,9 @@ export function ImageBatch({ tool, initial }: Props) {
           </>
         }
       />
-      {done && items.length === 1 && done[0] && <Compare before={items[0]!} after={done[0]} />}
       {done && <Outputs outputs={done} zipName="images.zip" />}
+      {/* Below the result: the previews load later and must not push Download away. */}
+      {done && items.length === 1 && done[0] && <Compare before={items[0]!} after={done[0]} />}
     </>
   );
 }
